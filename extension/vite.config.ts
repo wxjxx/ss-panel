@@ -16,6 +16,14 @@ export default defineConfig({
         settings: resolve(__dirname, 'settings.html'),
         'service-worker': resolve(__dirname, 'src/service-worker/index.ts'),
       },
+      output: {
+        entryFileNames: (chunkInfo) => {
+          if (chunkInfo.name === 'service-worker') {
+            return 'service-worker.js';
+          }
+          return 'assets/[name]-[hash].js';
+        },
+      },
     },
     outDir: 'dist',
   },
