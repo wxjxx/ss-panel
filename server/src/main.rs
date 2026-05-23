@@ -2,6 +2,7 @@ mod auth;
 mod config;
 mod db;
 mod error;
+mod import;
 mod nav;
 
 use axum::{middleware as axum_middleware, Extension};
@@ -28,6 +29,8 @@ async fn main() {
         .route("/api/items/:id", axum::routing::put(nav::handler::update_item).delete(nav::handler::delete_item))
         .route("/api/categories", axum::routing::get(nav::handler::list_categories).post(nav::handler::create_category))
         .route("/api/categories/:id", axum::routing::put(nav::handler::update_category).delete(nav::handler::delete_category))
+        .route("/api/export", axum::routing::get(import::handler::export_all))
+        .route("/api/import", axum::routing::post(import::handler::import_all))
         .layer(axum_middleware::from_fn(auth::middleware::auth_middleware));
 
     let app = axum::Router::new()
