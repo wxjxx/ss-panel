@@ -99,8 +99,14 @@ pub async fn update_item(
     .await?
     .ok_or_else(|| AppError::NotFound("Item not found".into()))?;
 
-    let title = req.title.unwrap_or(existing.title);
-    let url = req.url.unwrap_or(existing.url);
+    let title = req.title
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(existing.title);
+    let url = req.url
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(existing.url);
     let icon = req.icon.or(existing.icon);
     let category_id = req.category_id.or(existing.category_id);
     let sort_order = req.sort_order.unwrap_or(existing.sort_order);
@@ -146,6 +152,24 @@ pub async fn reorder_items(
     Extension(auth): Extension<AuthUser>,
     Json(req): Json<ReorderRequest>,
 ) -> Result<axum::http::StatusCode, AppError> {
+    if req.items.is_empty() {
+        return Ok(axum::http::StatusCode::OK);
+    }
+
+    let ids: Vec<Uuid> = req.items.iter().map(|e| e.id).collect();
+    let count: (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM nav_items WHERE id = ANY($1) AND user_id = $2"
+    )
+    .bind(&ids)
+    .bind(auth.user_id)
+    .fetch_one(&pool)
+    .await?;
+
+    if count.0 as usize != ids.len() {
+        return Err(AppError::Validation("One or more items not found".into()));
+    }
+
+    let mut tx = pool.begin().await?;
     for entry in &req.items {
         sqlx::query(
             "UPDATE nav_items SET sort_order = $1, updated_at = NOW() WHERE id = $2 AND user_id = $3"
@@ -153,9 +177,10 @@ pub async fn reorder_items(
         .bind(entry.sort_order)
         .bind(entry.id)
         .bind(auth.user_id)
-        .execute(&pool)
+        .execute(&mut *tx)
         .await?;
     }
+    tx.commit().await?;
 
     Ok(axum::http::StatusCode::OK)
 }
@@ -215,7 +240,10 @@ pub async fn update_category(
     .await?
     .ok_or_else(|| AppError::NotFound("Category not found".into()))?;
 
-    let name = req.name.unwrap_or(existing.name);
+    let name = req.name
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(existing.name);
     let sort_order = req.sort_order.unwrap_or(existing.sort_order);
 
     let cat = sqlx::query_as::<_, Category>(
