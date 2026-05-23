@@ -6,7 +6,7 @@ use axum::{
     Extension,
 };
 use chrono::{Duration, Utc};
-use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -59,10 +59,13 @@ pub async fn auth_middleware(
         }
     };
 
+    let mut validation = Validation::default();
+    validation.algorithms = vec![Algorithm::HS256];
+
     let token_data = decode::<Claims>(
         token,
         &DecodingKey::from_secret(secret.0.as_bytes()),
-        &Validation::default(),
+        &validation,
     )
     .map_err(|_| {
         (

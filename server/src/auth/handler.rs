@@ -12,7 +12,8 @@ pub async fn register(
     Extension(jwt_secret): Extension<JwtSecret>,
     Json(req): Json<AuthRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
-    if req.username.trim().is_empty() {
+    let username = req.username.trim().to_string();
+    if username.is_empty() {
         return Err(AppError::Validation("Username is required".into()));
     }
     if req.password.len() < 6 {
@@ -28,7 +29,7 @@ pub async fn register(
         "INSERT INTO users (id, username, password) VALUES ($1, $2, $3)"
     )
     .bind(user_id)
-    .bind(&req.username)
+    .bind(&username)
     .bind(&password_hash)
     .execute(&pool)
     .await
@@ -51,6 +52,10 @@ pub async fn login(
     Extension(jwt_secret): Extension<JwtSecret>,
     Json(req): Json<AuthRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
+    if req.username.trim().is_empty() || req.password.is_empty() {
+        return Err(AppError::Auth("Invalid username or password".into()));
+    }
+
     let row = sqlx::query_as::<_, (Uuid, String)>(
         "SELECT id, password FROM users WHERE username = $1"
     )
