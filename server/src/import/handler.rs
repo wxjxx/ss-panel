@@ -3,6 +3,13 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportResult {
+    pub categories: i32,
+    pub items: i32,
+}
+
 use crate::auth::middleware::AuthUser;
 use crate::error::AppError;
 use crate::nav::model::{Category, NavItem};
@@ -64,7 +71,7 @@ pub async fn import_all(
     State(pool): State<PgPool>,
     Extension(auth): Extension<AuthUser>,
     Json(payload): Json<ImportPayload>,
-) -> Result<Json<serde_json::Value>, AppError> {
+) -> Result<Json<ImportResult>, AppError> {
     let mut tx = pool.begin().await?;
 
     let mut category_count = 0i32;
@@ -106,8 +113,8 @@ pub async fn import_all(
 
     tx.commit().await?;
 
-    Ok(Json(serde_json::json!({
-        "categories": category_count,
-        "items": item_count,
-    })))
+    Ok(Json(ImportResult {
+        categories: category_count,
+        items: item_count,
+    }))
 }

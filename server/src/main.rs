@@ -11,10 +11,20 @@ use axum::{middleware as axum_middleware, Extension};
 async fn main() {
     tracing_subscriber::fmt::init();
 
-    let config = config::Config::from_env().expect("Failed to load config");
-    let pool = db::connect(&config.database_url).await.expect("Failed to connect to database");
+    let config = config::Config::from_env().unwrap_or_else(|e| {
+        tracing::error!("Failed to load config: {}", e);
+        std::process::exit(1);
+    });
 
-    sqlx::migrate!().run(&pool).await.expect("Failed to run migrations");
+    let pool = db::connect(&config.database_url).await.unwrap_or_else(|e| {
+        tracing::error!("Failed to connect to database: {}", e);
+        std::process::exit(1);
+    });
+
+    sqlx::migrate!().run(&pool).await.unwrap_or_else(|e| {
+        tracing::error!("Failed to run migrations: {}", e);
+        std::process::exit(1);
+    });
 
     let jwt_secret = auth::middleware::JwtSecret(config.jwt_secret.clone());
 
@@ -42,6 +52,13 @@ async fn main() {
     let addr = format!("{}:{}", config.host, config.port);
     tracing::info!("Server starting on {}", addr);
 
-    let listener = tokio::net::TcpListener::bind(&addr).await.expect("Failed to bind address");
-    axum::serve(listener, app).await.expect("Server error");
+    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap_or_else(|e| {
+        tracing::error!("Failed to bind address {}: {}", addr, e);
+        std::process::exit(1);
+    });
+
+    axum::serve(listener, app).await.unwrap_or_else(|e| {
+        tracing::error!("Server error: {}", e);
+        std::process::exit(1);
+    });
 }

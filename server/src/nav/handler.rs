@@ -121,8 +121,9 @@ pub async fn update_item(
     .bind(sort_order)
     .bind(item_id)
     .bind(auth.user_id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Item not found".into()))?;
 
     Ok(Json(item))
 }
@@ -253,8 +254,9 @@ pub async fn update_category(
     .bind(sort_order)
     .bind(cat_id)
     .bind(auth.user_id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Category not found".into()))?;
 
     Ok(Json(cat))
 }
