@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         newtab: resolve(__dirname, 'index.html'),
         settings: resolve(__dirname, 'settings.html'),
+        'service-worker': resolve(__dirname, 'src/service-worker/index.ts'),
       },
     },
     outDir: 'dist',

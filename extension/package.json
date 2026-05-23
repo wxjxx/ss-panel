@@ -9,11 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.5.13",
+    "dexie": "^4.0.11",
     "pinia": "^2.3.0",
-    "dexie": "^4.0.11"
+    "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@types/chrome": "^0.1.42",
     "@vitejs/plugin-vue": "^5.2.3",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",

@@ -9,7 +9,7 @@
   "permissions": ["storage"],
   "host_permissions": [],
   "background": {
-    "service_worker": "src/service-worker/index.ts"
+    "service_worker": "service-worker.js"
   },
   "action": {
     "default_title": "SS Panel"
