@@ -2,6 +2,7 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateItemRequest {
     pub title: String,
     pub url: String,
@@ -11,6 +12,7 @@ pub struct CreateItemRequest {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateItemRequest {
     pub title: Option<String>,
     pub url: Option<String>,
@@ -25,18 +27,21 @@ pub struct ReorderRequest {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ReorderEntry {
     pub id: Uuid,
     pub sort_order: i32,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateCategoryRequest {
     pub name: String,
     pub sort_order: Option<i32>,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateCategoryRequest {
     pub name: Option<String>,
     pub sort_order: Option<i32>,

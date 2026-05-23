@@ -4,6 +4,7 @@ use sqlx::FromRow;
 use uuid::Uuid;
 
 #[derive(Debug, FromRow, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NavItem {
     pub id: Uuid,
     pub user_id: Uuid,
@@ -17,6 +18,7 @@ pub struct NavItem {
 }
 
 #[derive(Debug, FromRow, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Category {
     pub id: Uuid,
     pub user_id: Uuid,
