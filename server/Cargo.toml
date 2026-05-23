@@ -13,6 +13,7 @@ jsonwebtoken = "9"
 bcrypt = "0.16"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
+# Pinned to compatible versions for rustc 1.87.0
 time = "=0.3.36"
 home = "=0.5.9"
 dotenvy = "0.15"

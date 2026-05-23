@@ -17,6 +17,6 @@ async fn main() {
     let addr = format!("{}:{}", config.host, config.port);
     tracing::info!("Server starting on {}", addr);
 
-    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    let listener = tokio::net::TcpListener::bind(&addr).await.expect("Failed to bind address");
+    axum::serve(listener, app).await.expect("Server error");
 }
