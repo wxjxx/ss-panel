@@ -2,6 +2,7 @@ mod auth;
 mod config;
 mod db;
 mod error;
+mod nav;
 
 use axum::{middleware as axum_middleware, Extension};
 
@@ -22,7 +23,11 @@ async fn main() {
         .route("/api/auth/login", axum::routing::post(auth::handler::login));
 
     let protected_routes = axum::Router::new()
-        .route("/api/items", axum::routing::get(|| async { "TODO: list items" }))
+        .route("/api/items", axum::routing::get(nav::handler::list_items).post(nav::handler::create_item))
+        .route("/api/items/reorder", axum::routing::patch(nav::handler::reorder_items))
+        .route("/api/items/:id", axum::routing::put(nav::handler::update_item).delete(nav::handler::delete_item))
+        .route("/api/categories", axum::routing::get(nav::handler::list_categories).post(nav::handler::create_category))
+        .route("/api/categories/:id", axum::routing::put(nav::handler::update_category).delete(nav::handler::delete_category))
         .layer(axum_middleware::from_fn(auth::middleware::auth_middleware));
 
     let app = axum::Router::new()

@@ -1,0 +1,27 @@
+use chrono::{DateTime, Utc};
+use serde::Serialize;
+use sqlx::FromRow;
+use uuid::Uuid;
+
+#[derive(Debug, FromRow, Serialize)]
+pub struct NavItem {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub category_id: Option<Uuid>,
+    pub title: String,
+    pub url: String,
+    pub icon: Option<String>,
+    pub sort_order: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, FromRow, Serialize)]
+pub struct Category {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub name: String,
+    pub sort_order: i32,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
