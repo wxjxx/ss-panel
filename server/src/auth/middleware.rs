@@ -15,20 +15,22 @@ use crate::error::AppError;
 #[derive(Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
+    pub role: String,
     pub exp: usize,
 }
 
 #[derive(Clone, Debug)]
 pub struct AuthUser {
     pub user_id: Uuid,
+    pub role: String,
 }
 
 #[derive(Clone)]
 pub struct JwtSecret(pub String);
 
-pub fn create_token(user_id: String, secret: &str) -> Result<String, AppError> {
+pub fn create_token(user_id: String, role: String, secret: &str) -> Result<String, AppError> {
     let exp = (Utc::now() + Duration::days(7)).timestamp() as usize;
-    let claims = Claims { sub: user_id, exp };
+    let claims = Claims { sub: user_id, role, exp };
 
     encode(
         &Header::default(),
@@ -81,6 +83,9 @@ pub async fn auth_middleware(
         )
     })?;
 
-    req.extensions_mut().insert(AuthUser { user_id });
+    req.extensions_mut().insert(AuthUser {
+        user_id,
+        role: token_data.claims.role.clone(),
+    });
     Ok(next.run(req).await)
 }

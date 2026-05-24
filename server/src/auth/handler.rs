@@ -42,9 +42,10 @@ pub async fn register(
         AppError::Database(e)
     })?;
 
-    let token = super::middleware::create_token(user_id.to_string(), &jwt_secret.0)?;
+    let role = "user".to_string();
+    let token = super::middleware::create_token(user_id.to_string(), role.clone(), &jwt_secret.0)?;
 
-    Ok(Json(AuthResponse { token }))
+    Ok(Json(AuthResponse { token, role }))
 }
 
 pub async fn login(
@@ -56,15 +57,15 @@ pub async fn login(
         return Err(AppError::Auth("Invalid username or password".into()));
     }
 
-    let row = sqlx::query_as::<_, (Uuid, String)>(
-        "SELECT id, password FROM users WHERE username = $1"
+    let row = sqlx::query_as::<_, (Uuid, String, String)>(
+        "SELECT id, password, role FROM users WHERE username = $1"
     )
     .bind(&req.username)
     .fetch_optional(&pool)
     .await?
     .ok_or_else(|| AppError::Auth("Invalid username or password".into()))?;
 
-    let (user_id, password_hash) = row;
+    let (user_id, password_hash, role) = row;
 
     let valid = bcrypt::verify(&req.password, &password_hash)
         .map_err(|_| AppError::Auth("Invalid username or password".into()))?;
@@ -73,7 +74,7 @@ pub async fn login(
         return Err(AppError::Auth("Invalid username or password".into()));
     }
 
-    let token = super::middleware::create_token(user_id.to_string(), &jwt_secret.0)?;
+    let token = super::middleware::create_token(user_id.to_string(), role.clone(), &jwt_secret.0)?;
 
-    Ok(Json(AuthResponse { token }))
+    Ok(Json(AuthResponse { token, role }))
 }
