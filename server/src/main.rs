@@ -5,7 +5,11 @@ mod error;
 mod import;
 mod nav;
 
+use std::net::SocketAddr;
+use std::sync::Arc;
+
 use axum::{middleware as axum_middleware, Extension};
+use auth::captcha::{CaptchaStore, SharedCaptchaStore};
 
 #[tokio::main]
 async fn main() {
@@ -27,13 +31,15 @@ async fn main() {
     });
 
     let jwt_secret = auth::middleware::JwtSecret(config.jwt_secret.clone());
+    let captcha_store: SharedCaptchaStore = Arc::new(CaptchaStore::new());
 
     let public_routes = axum::Router::new()
         .route("/health", axum::routing::get(|| async { "OK" }))
-        .route("/api/auth/register", axum::routing::post(auth::handler::register))
         .route("/api/auth/login", axum::routing::post(auth::handler::login));
 
     let protected_routes = axum::Router::new()
+        .route("/api/auth/me", axum::routing::get(auth::handler::me))
+        .route("/api/auth/password", axum::routing::put(auth::handler::change_password))
         .route("/api/items", axum::routing::get(nav::handler::list_items).post(nav::handler::create_item))
         .route("/api/items/reorder", axum::routing::patch(nav::handler::reorder_items))
         .route("/api/items/{id}", axum::routing::put(nav::handler::update_item).delete(nav::handler::delete_item))
@@ -47,7 +53,8 @@ async fn main() {
         .merge(public_routes)
         .merge(protected_routes)
         .with_state(pool.clone())
-        .layer(Extension(jwt_secret));
+        .layer(Extension(jwt_secret))
+        .layer(Extension(captcha_store));
 
     let addr = format!("{}:{}", config.host, config.port);
     tracing::info!("Server starting on {}", addr);
@@ -57,7 +64,12 @@ async fn main() {
         std::process::exit(1);
     });
 
-    axum::serve(listener, app).await.unwrap_or_else(|e| {
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await
+    .unwrap_or_else(|e| {
         tracing::error!("Server error: {}", e);
         std::process::exit(1);
     });
