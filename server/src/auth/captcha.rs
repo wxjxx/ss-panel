@@ -1,7 +1,9 @@
 use base64::Engine;
+use captcha::{generate, Difficulty};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
+use uuid::Uuid;
 
 pub struct CaptchaStore {
     codes: Mutex<HashMap<String, CaptchaEntry>>,
@@ -22,24 +24,23 @@ impl CaptchaStore {
     }
 
     pub async fn generate(&self) -> (String, String) {
-        use captcha::{generate, Difficulty};
-        use rand::Rng;
-
-        let captcha = generate(Difficulty::Easy);
-        let code = captcha.chars_as_string().to_lowercase();
-        let id: String = rand::thread_rng()
-            .sample_iter(&rand::distributions::Alphanumeric)
-            .take(16)
-            .map(char::from)
-            .collect();
+        let captcha_image = generate(Difficulty::Easy);
+        let code = captcha_image.chars_as_string().to_lowercase();
+        let id = Uuid::new_v4().to_string();
 
         let mut codes = self.codes.lock().await;
+        // Cleanup expired entries periodically
+        codes.retain(|_, entry| chrono::Utc::now() <= entry.expires_at);
+
         codes.insert(id.clone(), CaptchaEntry {
             code,
             expires_at: chrono::Utc::now() + chrono::Duration::minutes(5),
         });
 
-        let png_data = captcha.as_png().unwrap_or_default();
+        let png_data = captcha_image.as_png().unwrap_or_else(|| {
+            tracing::warn!("Captcha PNG encoding returned None, using empty image");
+            Vec::new()
+        });
         let b64 = base64::engine::general_purpose::STANDARD.encode(&png_data);
         let image = format!("data:image/png;base64,{}", b64);
 
@@ -74,6 +75,10 @@ impl CaptchaStore {
 
     pub async fn reset_failure(&self, ip: &str) {
         let mut failures = self.failures.lock().await;
+        // Cleanup expired failure records
+        let cooldown = chrono::Duration::minutes(15);
+        let now = chrono::Utc::now();
+        failures.retain(|_, (_, timestamp)| now - *timestamp <= cooldown);
         failures.remove(ip);
     }
 }
