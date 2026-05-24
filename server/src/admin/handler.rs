@@ -49,8 +49,7 @@ pub async fn list_users(
 ) -> Result<Json<Vec<UserInfo>>, AppError> {
     check_admin(&auth_user)?;
 
-    let users = sqlx::query_as!(
-        UserInfo,
+    let users = sqlx::query_as::<_, UserInfo>(
         "SELECT id, username, role, disabled, created_at FROM users ORDER BY created_at DESC"
     )
     .fetch_all(&pool)
@@ -74,14 +73,13 @@ pub async fn create_user(
     let password_hash = bcrypt::hash(&req.password, bcrypt::DEFAULT_COST)
         .map_err(|_| AppError::Auth("Failed to hash password".into()))?;
 
-    let user = sqlx::query_as!(
-        UserInfo,
-        "INSERT INTO users (id, username, password, role) VALUES ($1, $2, $3, $4) RETURNING id, username, role, disabled, created_at",
-        Uuid::new_v4(),
-        req.username.trim(),
-        password_hash,
-        req.role,
+    let user = sqlx::query_as::<_, UserInfo>(
+        "INSERT INTO users (id, username, password, role) VALUES ($1, $2, $3, $4) RETURNING id, username, role, disabled, created_at"
     )
+    .bind(Uuid::new_v4())
+    .bind(req.username.trim())
+    .bind(password_hash)
+    .bind(&req.role)
     .fetch_one(&pool)
     .await
     .map_err(|e| {
@@ -142,11 +140,10 @@ pub async fn update_user(
             .bind(disabled).bind(user_id).execute(&pool).await?;
     }
 
-    let user = sqlx::query_as!(
-        UserInfo,
-        "SELECT id, username, role, disabled, created_at FROM users WHERE id = $1",
-        user_id
+    let user = sqlx::query_as::<_, UserInfo>(
+        "SELECT id, username, role, disabled, created_at FROM users WHERE id = $1"
     )
+    .bind(user_id)
     .fetch_optional(&pool)
     .await?
     .ok_or_else(|| AppError::NotFound("User not found".into()))?;

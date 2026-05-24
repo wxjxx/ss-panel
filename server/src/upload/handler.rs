@@ -83,11 +83,10 @@ pub async fn list_icons(
     State(pool): State<PgPool>,
     Extension(auth): Extension<AuthUser>,
 ) -> Result<Json<Vec<IconInfo>>, AppError> {
-    let icons = sqlx::query_as!(
-        IconInfo,
-        "SELECT id, domain, file_path, is_custom, created_at FROM icons WHERE user_id = $1 ORDER BY created_at DESC",
-        auth.user_id
+    let icons = sqlx::query_as::<_, IconInfo>(
+        "SELECT id, domain, file_path, is_custom, created_at FROM icons WHERE user_id = $1 ORDER BY created_at DESC"
     )
+    .bind(auth.user_id)
     .fetch_all(&pool)
     .await?;
 
@@ -99,22 +98,24 @@ pub async fn delete_icon(
     Extension(auth): Extension<AuthUser>,
     Path(icon_id): Path<Uuid>,
 ) -> Result<axum::http::StatusCode, AppError> {
-    let icon = sqlx::query!(
-        "SELECT file_path FROM icons WHERE id = $1 AND user_id = $2",
-        icon_id,
-        auth.user_id
+    let icon = sqlx::query_as::<_, (String,)>(
+        "SELECT file_path FROM icons WHERE id = $1 AND user_id = $2"
     )
+    .bind(icon_id)
+    .bind(auth.user_id)
     .fetch_optional(&pool)
     .await?
+    .map(|r| r.0)
     .ok_or_else(|| AppError::NotFound("图标不存在".into()))?;
 
     // Delete file from disk
-    let path = PathBuf::from(&icon.file_path);
+    let path = PathBuf::from(&icon);
     if path.exists() {
         tokio::fs::remove_file(&path).await.ok();
     }
 
-    sqlx::query!("DELETE FROM icons WHERE id = $1", icon_id)
+    sqlx::query("DELETE FROM icons WHERE id = $1")
+        .bind(icon_id)
         .execute(&pool)
         .await?;
 
@@ -160,13 +161,13 @@ pub async fn save_favicon_to_disk(
     .await?;
 
     if existing == 0 {
-        sqlx::query!(
-            "INSERT INTO icons (id, user_id, domain, file_path, is_custom) VALUES ($1, $2, $3, $4, FALSE)",
-            Uuid::new_v4(),
-            user_id,
-            domain,
-            url_path,
+        sqlx::query(
+            "INSERT INTO icons (id, user_id, domain, file_path, is_custom) VALUES ($1, $2, $3, $4, FALSE)"
         )
+        .bind(Uuid::new_v4())
+        .bind(user_id)
+        .bind(domain)
+        .bind(&url_path)
         .execute(pool)
         .await?;
     }
