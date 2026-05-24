@@ -130,3 +130,17 @@ pub async fn change_password(
 
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
+
+#[derive(Serialize)]
+pub struct CaptchaResponse {
+    pub captcha_id: String,
+    pub image: String,
+}
+
+pub async fn get_captcha(
+    State(_pool): State<PgPool>,
+    Extension(store): Extension<SharedCaptchaStore>,
+) -> Result<Json<CaptchaResponse>, AppError> {
+    let (captcha_id, image) = store.generate().await;
+    Ok(Json(CaptchaResponse { captcha_id, image }))
+}

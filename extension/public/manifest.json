@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SS Panel",
+  "version": "0.1.0",
+  "description": "Personal navigation dashboard",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "options_page": "settings.html",
+  "permissions": ["storage"],
+  "host_permissions": [],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_title": "SS Panel"
+  }
+}

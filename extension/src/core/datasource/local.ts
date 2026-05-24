@@ -1,16 +1,18 @@
 import Dexie, { type Table } from 'dexie';
 import type { DataSource } from './interface';
-import type { NavItem, Category, DataSourceCapabilities } from '../types';
+import type { NavItem, Category, IconEntry, DataSourceCapabilities } from '../types';
 
 class SSDatabase extends Dexie {
   items!: Table<NavItem, string>;
   categories!: Table<Category, string>;
+  icons!: Table<IconEntry, string>;
 
   constructor() {
     super('SSPanel');
-    this.version(1).stores({
+    this.version(2).stores({
       items: 'id, categoryId, sortOrder, title, url',
       categories: 'id, sortOrder',
+      icons: 'id, domain, createdAt',
     });
   }
 }
@@ -134,6 +136,29 @@ export class LocalDataSource implements DataSource {
         await this.db.items.put(item);
       }
     });
+  }
+
+  // Icon operations
+  async listIcons(): Promise<IconEntry[]> {
+    return this.db.icons.orderBy('createdAt').reverse().toArray();
+  }
+
+  async addIcon(icon: Omit<IconEntry, 'id' | 'createdAt'>): Promise<IconEntry> {
+    const entry: IconEntry = {
+      ...icon,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    await this.db.icons.put(entry);
+    return entry;
+  }
+
+  async deleteIcon(id: string): Promise<void> {
+    await this.db.icons.delete(id);
+  }
+
+  async getIconByDomain(domain: string): Promise<IconEntry | undefined> {
+    return this.db.icons.where('domain').equals(domain).first();
   }
 
   async capabilities(): Promise<DataSourceCapabilities> {

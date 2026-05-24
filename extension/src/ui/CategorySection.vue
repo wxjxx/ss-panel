@@ -2,7 +2,7 @@
   <section class="category-section">
     <div class="category-header">
       <h2 class="category-name">{{ name }}</h2>
-      <button class="add-btn" @click="$emit('add')">+ Add</button>
+      <button class="add-btn" @click="$emit('add')">+ 添加</button>
     </div>
     <div class="category-grid">
       <NavCard
@@ -35,6 +35,11 @@ defineEmits<{
 <style scoped>
 .category-section {
   margin-bottom: 24px;
+  background: var(--glass-bg, transparent);
+  backdrop-filter: blur(var(--glass-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
+  border-radius: 12px;
+  padding: 12px;
 }
 .category-header {
   display: flex;

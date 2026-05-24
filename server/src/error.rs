@@ -6,6 +6,7 @@ pub enum AppError {
     Auth(String),
     NotFound(String),
     Validation(String),
+    Internal(String),
 }
 
 impl IntoResponse for AppError {
@@ -18,6 +19,10 @@ impl IntoResponse for AppError {
             AppError::Auth(msg) => (StatusCode::UNAUTHORIZED, msg),
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
             AppError::Validation(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg),
+            AppError::Internal(msg) => {
+                tracing::error!("Internal error: {}", msg);
+                (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".into())
+            }
         };
 
         let body = serde_json::json!({ "error": message });

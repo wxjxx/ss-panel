@@ -1,9 +1,11 @@
 use axum::{extract::{Query, Path, State}, Json, Extension};
+use serde::Deserialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::auth::middleware::AuthUser;
 use crate::error::AppError;
+use crate::upload::handler::save_favicon_to_disk;
 use super::dto::*;
 use super::model::{NavItem, Category};
 
@@ -261,6 +263,46 @@ pub async fn update_category(
     Ok(Json(cat))
 }
 
+// ── Favicon ──
+
+#[derive(Deserialize)]
+pub struct FaviconQuery {
+    domain: String,
+}
+
+pub async fn fetch_favicon(
+    State(pool): State<PgPool>,
+    Extension(auth): Extension<AuthUser>,
+    Query(q): Query<FaviconQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (compatible; SSPanel/1.0)")
+        .build()
+        .map_err(|e| AppError::Internal(format!("Failed to create HTTP client: {}", e)))?;
+
+    // Try Google s2/favicons first, fall back to site /favicon.ico
+    let urls = [
+        format!("https://www.google.com/s2/favicons?domain={}&sz=64", q.domain),
+        format!("https://{}/favicon.ico", q.domain),
+    ];
+
+    for url in &urls {
+        match client.get(url).send().await {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(bytes) = resp.bytes().await {
+                    if !bytes.is_empty() {
+                        let url_path = save_favicon_to_disk(&pool, auth.user_id, &q.domain, &bytes).await?;
+                        return Ok(Json(serde_json::json!({ "icon": url_path })));
+                    }
+                }
+            }
+            _ => continue,
+        }
+    }
+
+    Ok(Json(serde_json::json!({ "icon": serde_json::Value::Null })))
+}
+
 pub async fn delete_category(
     State(pool): State<PgPool>,
     Extension(auth): Extension<AuthUser>,
@@ -280,3 +322,4 @@ pub async fn delete_category(
 
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
+

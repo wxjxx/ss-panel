@@ -24,12 +24,18 @@ impl CaptchaStore {
     }
 
     pub async fn generate(&self) -> (String, String) {
-        let captcha_image = generate(Difficulty::Easy);
-        let code = captcha_image.chars_as_string().to_lowercase();
-        let id = Uuid::new_v4().to_string();
+        let (code, id, png_data) = {
+            let captcha_image = generate(Difficulty::Easy);
+            let code = captcha_image.chars_as_string().to_lowercase();
+            let id = Uuid::new_v4().to_string();
+            let png_data = captcha_image.as_png().unwrap_or_else(|| {
+                tracing::warn!("Captcha PNG encoding returned None, using empty image");
+                Vec::new()
+            });
+            (code, id, png_data)
+        }; // captcha_image dropped here — not Send, can't hold across await
 
         let mut codes = self.codes.lock().await;
-        // Cleanup expired entries periodically
         codes.retain(|_, entry| chrono::Utc::now() <= entry.expires_at);
 
         codes.insert(id.clone(), CaptchaEntry {
@@ -37,10 +43,6 @@ impl CaptchaStore {
             expires_at: chrono::Utc::now() + chrono::Duration::minutes(5),
         });
 
-        let png_data = captcha_image.as_png().unwrap_or_else(|| {
-            tracing::warn!("Captcha PNG encoding returned None, using empty image");
-            Vec::new()
-        });
         let b64 = base64::engine::general_purpose::STANDARD.encode(&png_data);
         let image = format!("data:image/png;base64,{}", b64);
 

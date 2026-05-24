@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { NavItem, Category, Settings, DataSourceCapabilities } from './types';
+import type { NavItem, Category, Settings, DataSourceCapabilities, AuthState, LoginResponse, MeResponse, CaptchaData } from './types';
 import type { DataSource } from './datasource/interface';
 import { LocalDataSource } from './datasource/local';
 import { RemoteDataSource } from './datasource/remote';
@@ -19,6 +19,20 @@ function saveSettings(s: Settings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
 }
 
+const AUTH_KEY = 'ss-panel-auth';
+
+function loadAuth(): AuthState {
+  const raw = localStorage.getItem(AUTH_KEY);
+  if (raw) {
+    try { return JSON.parse(raw); } catch { /* ignore */ }
+  }
+  return { token: null, username: null, role: null };
+}
+
+function saveAuth(a: AuthState) {
+  localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+}
+
 export const useStore = defineStore('main', () => {
   const items = ref<NavItem[]>([]);
   const categories = ref<Category[]>([]);
@@ -27,11 +41,16 @@ export const useStore = defineStore('main', () => {
   const capabilities = ref<DataSourceCapabilities>({ auth: false, importExport: true });
   const syncStatus = ref<'synced' | 'pending' | 'error' | 'offline'>('synced');
 
+  // --- Auth ---
+  const auth = ref<AuthState>(loadAuth());
+  const isLoggedIn = computed(() => !!auth.value.token);
+  const isAdmin = computed(() => auth.value.role === 'admin');
+
   let ds: DataSource;
 
   function initDataSource(): DataSource {
-    if (settings.value.dataSource === 'remote' && settings.value.backendUrl) {
-      return new RemoteDataSource(settings.value.backendUrl, () => settings.value.token);
+    if (settings.value.dataSource === 'remote' && settings.value.backendUrl && auth.value.token) {
+      return new RemoteDataSource(settings.value.backendUrl, () => auth.value.token!);
     }
     return new LocalDataSource();
   }
@@ -137,11 +156,67 @@ export const useStore = defineStore('main', () => {
     await loadData();
   }
 
+  // --- Auth actions ---
+  async function fetchCaptcha(): Promise<CaptchaData> {
+    const res = await fetch(`${settings.value.backendUrl}/api/auth/captcha`);
+    if (!res.ok) throw new Error('Failed to fetch captcha');
+    return res.json();
+  }
+
+  async function login(username: string, password: string, captchaId?: string, captchaCode?: string): Promise<void> {
+    const body: Record<string, string> = { username, password };
+    if (captchaId && captchaCode) {
+      body.captcha_id = captchaId;
+      body.captcha_code = captchaCode;
+    }
+    const res = await fetch(`${settings.value.backendUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Login failed');
+    }
+    const data: LoginResponse = await res.json();
+    auth.value = { token: data.token, username, role: data.role };
+    saveAuth(auth.value);
+    // Switch to remote datasource
+    settings.value.dataSource = 'remote';
+    saveSettings(settings.value);
+    ds = initDataSource();
+  }
+
+  async function fetchMe(): Promise<void> {
+    if (!auth.value.token) return;
+    try {
+      const res = await fetch(`${settings.value.backendUrl}/api/auth/me`, {
+        headers: { 'Authorization': `Bearer ${auth.value.token}` },
+      });
+      if (res.ok) {
+        const me: MeResponse = await res.json();
+        auth.value.username = me.username;
+        auth.value.role = me.role;
+        saveAuth(auth.value);
+      }
+    } catch { /* offline */ }
+  }
+
+  function logout() {
+    auth.value = { token: null, username: null, role: null };
+    saveAuth(auth.value);
+    settings.value.dataSource = 'local';
+    saveSettings(settings.value);
+    ds = initDataSource();
+  }
+
   return {
     items, categories, searchQuery, settings, capabilities, syncStatus,
     filteredItems, itemsByCategory,
     loadData, addItem, editItem, removeItem, reorder,
     addCategory, editCategory, removeCategory,
     updateSettings, exportData, importData,
+    auth, isLoggedIn, isAdmin,
+    login, logout, fetchMe, fetchCaptcha,
   };
 });

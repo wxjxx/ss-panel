@@ -6,13 +6,13 @@
     @contextmenu.prevent="showMenu"
   >
     <div class="nav-card-icon">
-      <img v-if="item.icon && !iconFailed" :src="item.icon" :alt="item.title" @error="onIconError" />
+      <img v-if="item.icon && !iconFailed" :src="iconSrc" :alt="item.title" @error="onIconError" />
       <span v-else class="nav-card-placeholder">{{ firstChar }}</span>
     </div>
     <span class="nav-card-title">{{ item.title }}</span>
     <div v-if="menuVisible" class="nav-card-menu">
-      <button @click.stop="onEdit">Edit</button>
-      <button @click.stop="onDelete">Delete</button>
+      <button @click.stop="onEdit">编辑</button>
+      <button @click.stop="onDelete">删除</button>
     </div>
   </div>
 </template>
@@ -20,14 +20,26 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import type { NavItem } from '@/core/types';
+import { useStore } from '@/core/store';
 
 const props = defineProps<{ item: NavItem }>();
 const emit = defineEmits<{ edit: [id: string]; delete: [id: string] }>();
 
+const store = useStore();
 const menuVisible = ref(false);
 const iconFailed = ref(false);
 
 const firstChar = computed(() => props.item.title.charAt(0).toUpperCase());
+
+const iconSrc = computed(() => {
+  const icon = props.item.icon;
+  if (!icon) return '';
+  // data URL or full HTTP URL — use directly
+  if (icon.startsWith('data:') || icon.startsWith('http')) return icon;
+  // Relative path from server — prepend backend URL
+  const base = store.settings.backendUrl || '';
+  return base ? `${base}${icon}` : icon;
+});
 
 function openUrl() {
   window.location.href = props.item.url;
@@ -70,7 +82,9 @@ function hideMenu() {
   min-width: 96px;
 }
 .nav-card:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--glass-bg, rgba(0, 0, 0, 0.06));
+  backdrop-filter: blur(var(--glass-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
 }
 .nav-card-icon {
   width: 48px;
