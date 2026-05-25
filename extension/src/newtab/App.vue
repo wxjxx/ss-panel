@@ -38,14 +38,14 @@
         </div>
 
         <!-- Bento Grid -->
-        <div v-else class="bento-grid">
+        <div v-else class="bento-grid" :style="bentoGridStyle">
           <CategorySection
             v-if="uncategorizedItems.length"
             icon="category"
             color="#64748b"
             :name="'未分类'"
-            :count="uncategorizedItems.length"
             :items="uncategorizedItems"
+            :tile-columns="tileColumns"
             @add="openAddDialog()"
             @edit="openEditDialog"
             @delete="onDeleteItem"
@@ -57,8 +57,8 @@
             icon="folder"
             :color="categoryColor(cat.name)"
             :name="cat.name"
-            :count="(store.itemsByCategory.get(cat.id) ?? []).length"
             :items="store.itemsByCategory.get(cat.id) ?? []"
+            :tile-columns="tileColumns"
             @add="openAddDialog(cat.id)"
             @edit="openEditDialog"
             @delete="onDeleteItem"
@@ -106,13 +106,37 @@ const uncategorizedItems = computed(() =>
 );
 
 const TITLE_KEY = 'ss-panel-title';
+const COLUMNS_KEY = 'ss-panel-columns';
+const TILE_COLUMNS_KEY = 'ss-panel-tile-columns';
+
 const panelTitle = ref(localStorage.getItem(TITLE_KEY) || 'SS Panel');
+const gridColumns = ref(localStorage.getItem(COLUMNS_KEY) || 'auto');
+const tileColumns = ref<number | 'auto'>(
+  (() => {
+    const raw = localStorage.getItem(TILE_COLUMNS_KEY);
+    return raw && raw !== 'auto' ? parseInt(raw, 10) : 'auto';
+  })()
+);
 
 function onStorageChange(e: StorageEvent) {
   if (e.key === TITLE_KEY) {
     panelTitle.value = e.newValue || 'SS Panel';
   }
+  if (e.key === COLUMNS_KEY) {
+    gridColumns.value = e.newValue || 'auto';
+  }
+  if (e.key === TILE_COLUMNS_KEY) {
+    tileColumns.value = (e.newValue && e.newValue !== 'auto') ? parseInt(e.newValue, 10) : 'auto';
+  }
 }
+
+const bentoGridStyle = computed(() => {
+  const cols = gridColumns.value;
+  if (cols === 'auto') {
+    return { gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' };
+  }
+  return { gridTemplateColumns: `repeat(${cols}, 1fr)` };
+});
 
 const greeting = computed(() => {
   const h = new Date().getHours();
@@ -396,7 +420,6 @@ body.has-custom-bg::after {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1.5rem;
 }
 
@@ -442,9 +465,6 @@ body.has-custom-bg::after {
   .greeting-text {
     font-size: 24px;
     line-height: 32px;
-  }
-  .bento-grid {
-    grid-template-columns: 1fr;
   }
 }
 </style>

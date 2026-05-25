@@ -5,10 +5,9 @@
         <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">{{ icon }}</span>
       </span>
       <h3 class="card-title">{{ name }}</h3>
-      <span class="card-count">{{ count }}</span>
       <button class="add-btn" title="添加书签" @click="$emit('add')">+</button>
     </div>
-    <div class="tile-grid">
+    <div class="tile-grid" :style="tileGridStyle">
       <NavCard
         v-for="item in items"
         :key="item.id"
@@ -21,16 +20,25 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { NavItem } from '@/core/types';
 import NavCard from './NavCard.vue';
 
-defineProps<{
+const props = defineProps<{
   name: string;
   items: NavItem[];
   icon: string;
   color: string;
-  count: number;
+  tileColumns?: number | 'auto';
 }>();
+
+const tileGridStyle = computed(() => {
+  const cols = props.tileColumns;
+  if (!cols || cols === 'auto') {
+    return { gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))' };
+  }
+  return { gridTemplateColumns: `repeat(${cols}, 1fr)` };
+});
 
 defineEmits<{
   add: [];
@@ -83,17 +91,8 @@ defineEmits<{
   line-height: 28px;
 }
 
-.card-count {
-  margin-left: auto;
-  font-family: 'Hanken Grotesk', sans-serif;
-  font-size: 14px;
-  color: #737687;
-  background: rgba(255, 255, 255, 0.3);
-  padding: 2px 8px;
-  border-radius: 9999px;
-}
-
 .add-btn {
+  margin-left: auto;
   width: 28px; height: 28px;
   border: none;
   border-radius: 50%;

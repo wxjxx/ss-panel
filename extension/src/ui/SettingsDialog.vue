@@ -30,6 +30,26 @@
                 <option value="remote">远程服务器</option>
               </select>
             </div>
+            <div class="setting-group">
+              <label class="setting-label">每行分类数</label>
+              <select v-model="gridColumns" @change="saveColumns">
+                <option value="auto">自适应</option>
+                <option value="2">2列</option>
+                <option value="3">3列</option>
+                <option value="4">4列</option>
+                <option value="5">5列</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">卡片每行书签数</label>
+              <select v-model="tileColumns" @change="saveTileColumns">
+                <option :value="'auto'">自适应</option>
+                <option :value="4">4个</option>
+                <option :value="5">5个</option>
+                <option :value="6">6个</option>
+                <option :value="8">8个</option>
+              </select>
+            </div>
           </section>
 
           <!-- Categories -->
@@ -138,6 +158,23 @@ const localDataSource = ref(store.settings.dataSource);
 
 async function saveBackend() {
   await store.updateSettings({ backendUrl: localBackendUrl.value, dataSource: localDataSource.value as 'local' | 'remote' });
+}
+
+// ── Grid Columns ──
+const COLUMNS_KEY = 'ss-panel-columns';
+const TILE_COLUMNS_KEY = 'ss-panel-tile-columns';
+
+const gridColumns = ref(localStorage.getItem(COLUMNS_KEY) || 'auto');
+const tileColumns = ref<string | number>(localStorage.getItem(TILE_COLUMNS_KEY) || 'auto');
+
+function saveColumns() {
+  localStorage.setItem(COLUMNS_KEY, gridColumns.value);
+  window.dispatchEvent(new StorageEvent('storage', { key: COLUMNS_KEY }));
+}
+
+function saveTileColumns() {
+  localStorage.setItem(TILE_COLUMNS_KEY, String(tileColumns.value));
+  window.dispatchEvent(new StorageEvent('storage', { key: TILE_COLUMNS_KEY }));
 }
 
 // ── Search Engine ──
