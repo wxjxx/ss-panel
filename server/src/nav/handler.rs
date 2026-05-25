@@ -219,12 +219,13 @@ pub async fn create_category(
     let sort_order = req.sort_order.unwrap_or(0);
 
     let cat = sqlx::query_as::<_, Category>(
-        "INSERT INTO categories (id, user_id, name, sort_order) VALUES ($1, $2, $3, $4) RETURNING *"
+        "INSERT INTO categories (id, user_id, name, sort_order, tile_columns) VALUES ($1, $2, $3, $4, $5) RETURNING *"
     )
     .bind(Uuid::new_v4())
     .bind(auth.user_id)
     .bind(req.name.trim())
     .bind(sort_order)
+    .bind(req.tile_columns)
     .fetch_one(&pool)
     .await?;
 
@@ -251,12 +252,14 @@ pub async fn update_category(
         .filter(|s| !s.is_empty())
         .unwrap_or(existing.name);
     let sort_order = req.sort_order.unwrap_or(existing.sort_order);
+    let tile_columns = req.tile_columns.or(existing.tile_columns);
 
     let cat = sqlx::query_as::<_, Category>(
-        "UPDATE categories SET name = $1, sort_order = $2, updated_at = NOW() WHERE id = $3 AND user_id = $4 RETURNING *"
+        "UPDATE categories SET name = $1, sort_order = $2, tile_columns = $3, updated_at = NOW() WHERE id = $4 AND user_id = $5 RETURNING *"
     )
     .bind(&name)
     .bind(sort_order)
+    .bind(tile_columns)
     .bind(cat_id)
     .bind(auth.user_id)
     .fetch_optional(&pool)

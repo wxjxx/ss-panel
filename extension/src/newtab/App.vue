@@ -39,30 +39,40 @@
 
         <!-- Bento Grid -->
         <div v-else class="bento-grid" :style="bentoGridStyle">
-          <CategorySection
+          <div
             v-if="uncategorizedItems.length"
-            icon="category"
-            color="#64748b"
-            :name="'未分类'"
-            :items="uncategorizedItems"
-            :tile-columns="tileColumns"
-            @add="openAddDialog()"
-            @edit="openEditDialog"
-            @delete="onDeleteItem"
-          />
+            :style="{ gridColumn: `span ${categorySpan(DEFAULT_TILE)}` }"
+            class="category-wrapper"
+          >
+            <CategorySection
+              icon="category"
+              color="#64748b"
+              :name="'未分类'"
+              :items="uncategorizedItems"
+              :tile-columns="DEFAULT_TILE"
+              @add="openAddDialog()"
+              @edit="openEditDialog"
+              @delete="onDeleteItem"
+            />
+          </div>
 
-          <CategorySection
+          <div
             v-for="cat in store.categories"
             :key="cat.id"
-            icon="folder"
-            :color="categoryColor(cat.name)"
-            :name="cat.name"
-            :items="store.itemsByCategory.get(cat.id) ?? []"
-            :tile-columns="tileColumns"
-            @add="openAddDialog(cat.id)"
-            @edit="openEditDialog"
-            @delete="onDeleteItem"
-          />
+            :style="{ gridColumn: `span ${categorySpan(cat)}` }"
+            class="category-wrapper"
+          >
+            <CategorySection
+              icon="folder"
+              :color="categoryColor(cat.name)"
+              :name="cat.name"
+              :items="store.itemsByCategory.get(cat.id) ?? []"
+              :tile-columns="categorySpan(cat)"
+              @add="openAddDialog(cat.id)"
+              @edit="openEditDialog"
+              @delete="onDeleteItem"
+            />
+          </div>
         </div>
 
       </div>
@@ -106,37 +116,29 @@ const uncategorizedItems = computed(() =>
 );
 
 const TITLE_KEY = 'ss-panel-title';
-const COLUMNS_KEY = 'ss-panel-columns';
-const TILE_COLUMNS_KEY = 'ss-panel-tile-columns';
+const MAX_COLUMNS_KEY = 'ss-panel-max-columns';
+const DEFAULT_TILE = 4;
 
 const panelTitle = ref(localStorage.getItem(TITLE_KEY) || 'SS Panel');
-const gridColumns = ref(localStorage.getItem(COLUMNS_KEY) || 'auto');
-const tileColumns = ref<number | 'auto'>(
-  (() => {
-    const raw = localStorage.getItem(TILE_COLUMNS_KEY);
-    return raw && raw !== 'auto' ? parseInt(raw, 10) : 'auto';
-  })()
-);
+const maxColumns = ref(parseInt(localStorage.getItem(MAX_COLUMNS_KEY) || '16', 10));
 
 function onStorageChange(e: StorageEvent) {
   if (e.key === TITLE_KEY) {
     panelTitle.value = e.newValue || 'SS Panel';
   }
-  if (e.key === COLUMNS_KEY) {
-    gridColumns.value = e.newValue || 'auto';
-  }
-  if (e.key === TILE_COLUMNS_KEY) {
-    tileColumns.value = (e.newValue && e.newValue !== 'auto') ? parseInt(e.newValue, 10) : 'auto';
+  if (e.key === MAX_COLUMNS_KEY) {
+    maxColumns.value = parseInt(e.newValue || '16', 10);
   }
 }
 
-const bentoGridStyle = computed(() => {
-  const cols = gridColumns.value;
-  if (cols === 'auto') {
-    return { gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' };
-  }
-  return { gridTemplateColumns: `repeat(${cols}, 1fr)` };
-});
+const bentoGridStyle = computed(() => ({
+  gridTemplateColumns: `repeat(${maxColumns.value}, 1fr)`,
+}));
+
+function categorySpan(catOrTile: any): number {
+  if (typeof catOrTile === 'number') return catOrTile;
+  return catOrTile?.tileColumns || DEFAULT_TILE;
+}
 
 const greeting = computed(() => {
   const h = new Date().getHours();

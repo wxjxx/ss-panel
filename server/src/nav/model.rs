@@ -25,6 +25,7 @@ pub struct Category {
     pub user_id: Uuid,
     pub name: String,
     pub sort_order: i32,
+    pub tile_columns: Option<i32>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

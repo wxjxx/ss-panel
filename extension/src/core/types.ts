@@ -14,6 +14,7 @@ export interface Category {
   id: string;
   name: string;
   sortOrder: number;
+  tileColumns?: number;
 }
 
 export interface Settings {

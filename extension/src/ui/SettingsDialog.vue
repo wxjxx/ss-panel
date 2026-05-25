@@ -31,24 +31,15 @@
               </select>
             </div>
             <div class="setting-group">
-              <label class="setting-label">每行分类数</label>
-              <select v-model="gridColumns" @change="saveColumns">
-                <option value="auto">自适应</option>
-                <option value="2">2列</option>
-                <option value="3">3列</option>
-                <option value="4">4列</option>
-                <option value="5">5列</option>
+              <label class="setting-label">一行最多单位数</label>
+              <select v-model="maxColumns" @change="saveMaxColumns">
+                <option :value="8">8</option>
+                <option :value="12">12</option>
+                <option :value="16">16</option>
+                <option :value="20">20</option>
+                <option :value="24">24</option>
               </select>
-            </div>
-            <div class="setting-group">
-              <label class="setting-label">卡片每行书签数</label>
-              <select v-model="tileColumns" @change="saveTileColumns">
-                <option :value="'auto'">自适应</option>
-                <option :value="4">4个</option>
-                <option :value="5">5个</option>
-                <option :value="6">6个</option>
-                <option :value="8">8个</option>
-              </select>
+              <p class="setting-hint">每个分类设置书签数列，占位数 = 书签数列。一行满后自动换行。</p>
             </div>
           </section>
 
@@ -70,6 +61,10 @@
             </div>
             <div v-if="editingCat !== null" class="inline-form">
               <input v-model="catFormName" placeholder="分类名称" @keyup.enter="saveCat" />
+              <select v-model="catFormTileColumns">
+                <option :value="undefined">自适应</option>
+                <option v-for="n in 14" :key="n" :value="n + 2">{{ n + 2 }}个</option>
+              </select>
               <button class="btn-primary" @click="saveCat">{{ editingCat.id ? '更新' : '创建' }}</button>
               <button class="btn-secondary" @click="editingCat = null">取消</button>
             </div>
@@ -160,21 +155,13 @@ async function saveBackend() {
   await store.updateSettings({ backendUrl: localBackendUrl.value, dataSource: localDataSource.value as 'local' | 'remote' });
 }
 
-// ── Grid Columns ──
-const COLUMNS_KEY = 'ss-panel-columns';
-const TILE_COLUMNS_KEY = 'ss-panel-tile-columns';
+// ── Max Columns ──
+const MAX_COLUMNS_KEY = 'ss-panel-max-columns';
+const maxColumns = ref(parseInt(localStorage.getItem(MAX_COLUMNS_KEY) || '16', 10));
 
-const gridColumns = ref(localStorage.getItem(COLUMNS_KEY) || 'auto');
-const tileColumns = ref<string | number>(localStorage.getItem(TILE_COLUMNS_KEY) || 'auto');
-
-function saveColumns() {
-  localStorage.setItem(COLUMNS_KEY, gridColumns.value);
-  window.dispatchEvent(new StorageEvent('storage', { key: COLUMNS_KEY }));
-}
-
-function saveTileColumns() {
-  localStorage.setItem(TILE_COLUMNS_KEY, String(tileColumns.value));
-  window.dispatchEvent(new StorageEvent('storage', { key: TILE_COLUMNS_KEY }));
+function saveMaxColumns() {
+  localStorage.setItem(MAX_COLUMNS_KEY, String(maxColumns.value));
+  window.dispatchEvent(new StorageEvent('storage', { key: MAX_COLUMNS_KEY }));
 }
 
 // ── Search Engine ──
@@ -242,22 +229,25 @@ function removeCustomEngine(key: string) {
 // ── Categories ──
 const editingCat = ref<Partial<Category> | null>(null);
 const catFormName = ref('');
+const catFormTileColumns = ref<number | undefined>(undefined);
 
 function startEditCat(cat: Category) {
   editingCat.value = { ...cat };
   catFormName.value = cat.name;
+  catFormTileColumns.value = cat.tileColumns;
 }
 
 async function saveCat() {
   if (!catFormName.value.trim()) return;
   const name = catFormName.value.trim();
   if (editingCat.value?.id) {
-    await store.editCategory(editingCat.value.id, { name });
+    await store.editCategory(editingCat.value.id, { name, tileColumns: catFormTileColumns.value });
   } else {
-    await store.addCategory({ name, sortOrder: store.categories.length });
+    await store.addCategory({ name, sortOrder: store.categories.length, tileColumns: catFormTileColumns.value });
   }
   editingCat.value = null;
   catFormName.value = '';
+  catFormTileColumns.value = undefined;
 }
 
 async function onDeleteCat(id: string) {
@@ -356,6 +346,7 @@ onMounted(() => {
 .panel-header h2 { margin: 0; }
 .setting-group { margin-bottom: 20px; }
 .setting-label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 8px; }
+.setting-hint { font-size: 12px; color: #888; margin-top: 6px; }
 .setting-group input,
 .setting-group select {
   width: 100%;
@@ -403,14 +394,15 @@ onMounted(() => {
 }
 .table-row:last-child { border-bottom: none; }
 .row-actions { display: flex; gap: 12px; }
-.inline-form { display: flex; gap: 8px; }
-.inline-form input {
-  flex: 1;
+.inline-form { display: flex; gap: 8px; align-items: center; }
+.inline-form input,
+.inline-form select {
   padding: 8px 12px;
   border: 1px solid #ddd;
   border-radius: 8px;
   font-size: 14px;
 }
+.inline-form input { flex: 1; }
 .empty-hint { padding: 16px; color: #999; font-size: 13px; text-align: center; }
 .engine-list { border: 1px solid #e8eaed; border-radius: 8px; overflow: hidden; }
 .engine-row {

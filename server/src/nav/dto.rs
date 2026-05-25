@@ -40,6 +40,7 @@ pub struct ReorderEntry {
 pub struct CreateCategoryRequest {
     pub name: String,
     pub sort_order: Option<i32>,
+    pub tile_columns: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +48,7 @@ pub struct CreateCategoryRequest {
 pub struct UpdateCategoryRequest {
     pub name: Option<String>,
     pub sort_order: Option<i32>,
+    pub tile_columns: Option<i32>,
 }
 
 #[derive(Deserialize)]
