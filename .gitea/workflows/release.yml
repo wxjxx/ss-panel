@@ -134,7 +134,7 @@ jobs:
           zip -r ../ss-panel-extension.zip .
 
       - name: Upload artifact
-        uses: https://gitea.com/actions/upload-artifact@v4
+        uses: https://gitea.com/actions/upload-artifact@v3
         with:
           name: ss-panel-extension
           path: extension/ss-panel-extension.zip
@@ -144,7 +144,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Download artifact
-        uses: https://gitea.com/actions/download-artifact@v4
+        uses: https://gitea.com/actions/download-artifact@v3
         with:
           name: ss-panel-extension
 
