@@ -1,4 +1,4 @@
-name: Release
+name: Build And Push Image
 
 on:
   push:
@@ -6,49 +6,110 @@ on:
       - 'v*'
 
 env:
-  REGISTRY_HOST: ${{ gitea.server_host }}
   IMAGE_NAME: ${{ gitea.repository_owner }}/${{ gitea.repository_name }}-server
 
 jobs:
-  # ── Backend: Docker image ──
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-        with:
-          driver: docker
+      - name: Prepare image metadata
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - name: Log in to registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY_HOST }}
-          username: ${{ gitea.actor }}
-          password: ${{ secrets.GITEA_TOKEN }}
+          REGISTRY="${GITHUB_SERVER_URL#http://}"
+          REGISTRY="${REGISTRY#https://}"
+          OWNER="$(printf '%s' '${{ gitea.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          IMAGE="$(printf '%s' '${{ gitea.repository_name }}-server' | tr '[:upper:]' '[:lower:]')"
+          FULL_IMAGE="${REGISTRY}/${OWNER}/${IMAGE}"
 
-      - name: Docker metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY_HOST }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=tag
-            type=raw,value=latest
+          TAG_SHA="sha-${GITHUB_SHA}"
+          TAG_RELEASE=""
+          TAG_LATEST=""
+          BUILD_VERSION=""
 
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: server
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG_RELEASE="${GITHUB_REF_NAME}"
+            BUILD_VERSION="${GITHUB_REF_NAME}"
+            TAG_LATEST="latest"
+          fi
 
-  # ── Frontend: Chrome Extension ──
+          {
+            echo "REGISTRY=${REGISTRY}"
+            echo "FULL_IMAGE=${FULL_IMAGE}"
+            echo "TAG_SHA=${TAG_SHA}"
+            echo "TAG_RELEASE=${TAG_RELEASE}"
+            echo "TAG_LATEST=${TAG_LATEST}"
+            echo "BUILD_VERSION=${BUILD_VERSION}"
+          } >> "$GITHUB_ENV"
+
+      - name: Login to Gitea Container Registry
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${REGISTRY_TOKEN:-}" ]; then
+            echo "Container Registry token is empty. Set secrets.GITEA_TOKEN." >&2
+            exit 1
+          fi
+
+          ACTOR="${{ gitea.actor }}"
+          echo "${REGISTRY_TOKEN}" | docker login "${REGISTRY}" --username "${ACTOR}" --password-stdin
+
+      - name: Build image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t "${FULL_IMAGE}:${TAG_SHA}" server
+
+      - name: Tag image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -n "${TAG_RELEASE}" ]; then
+            docker tag "${FULL_IMAGE}:${TAG_SHA}" "${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+
+          if [ -n "${TAG_LATEST}" ]; then
+            docker tag "${FULL_IMAGE}:${TAG_SHA}" "${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
+      - name: Push image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker push "${FULL_IMAGE}:${TAG_SHA}"
+
+          if [ -n "${TAG_RELEASE}" ]; then
+            docker push "${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+
+          if [ -n "${TAG_LATEST}" ]; then
+            docker push "${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
+      - name: Show published tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Published image: ${FULL_IMAGE}"
+          echo "Always pushed: ${FULL_IMAGE}:${TAG_SHA}"
+          if [ -n "${TAG_RELEASE}" ]; then
+            echo "Release tag: ${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+          if [ -n "${TAG_LATEST}" ]; then
+            echo "Latest tag: ${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     defaults:
       run:
         working-directory: extension
@@ -78,15 +139,21 @@ jobs:
           name: ss-panel-extension
           path: extension/ss-panel-extension.zip
 
-  # ── Release ──
   release:
     needs: [backend, frontend]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
           name: ss-panel-extension
+
+      - name: Prepare registry host
+        shell: bash
+        run: |
+          REGISTRY="${GITHUB_SERVER_URL#http://}"
+          REGISTRY="${REGISTRY#https://}"
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
 
       - name: Create release
         uses: https://gitea.com/actions/release-action@v1
@@ -98,8 +165,8 @@ jobs:
             ## Docker 部署
 
             ```
-            docker pull ${{ env.REGISTRY_HOST }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
-            docker pull ${{ env.REGISTRY_HOST }}/${{ env.IMAGE_NAME }}:latest
+            docker pull ${REGISTRY}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+            docker pull ${REGISTRY}/${{ env.IMAGE_NAME }}:latest
             ```
 
             启动容器:
@@ -108,7 +175,7 @@ jobs:
             docker run -d -p 3000:3000 \
               -e DATABASE_URL=postgres://user:pass@host:5432/db \
               -e JWT_SECRET=<your-secret> \
-              ${{ env.REGISTRY_HOST }}/${{ env.IMAGE_NAME }}:latest
+              ${REGISTRY}/${{ env.IMAGE_NAME }}:latest
             ```
 
             ## 浏览器扩展
