@@ -29,6 +29,12 @@ async fn main() {
         std::process::exit(1);
     });
 
+    // Run database migrations
+    sqlx::migrate!().run(&pool).await.unwrap_or_else(|e| {
+        tracing::error!("Failed to run migrations: {}", e);
+        std::process::exit(1);
+    });
+
     // Seed first admin if no users exist
     let count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
         .fetch_one(&pool)
