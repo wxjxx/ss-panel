@@ -1,5 +1,6 @@
 mod admin;
 mod auth;
+mod background;
 mod config;
 mod db;
 mod error;
@@ -10,7 +11,7 @@ mod upload;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::{middleware as axum_middleware, Extension};
+use axum::{middleware as axum_middleware, extract::DefaultBodyLimit, Extension};
 use auth::captcha::{CaptchaStore, SharedCaptchaStore};
 use tower_http::cors::{CorsLayer, Any};
 use tower_http::services::ServeDir;
@@ -60,7 +61,8 @@ async fn main() {
     let public_routes = axum::Router::new()
         .route("/health", axum::routing::get(|| async { "OK" }))
         .route("/api/auth/captcha", axum::routing::get(auth::handler::get_captcha))
-        .route("/api/auth/login", axum::routing::post(auth::handler::login));
+        .route("/api/auth/login", axum::routing::post(auth::handler::login))
+        .route("/api/bing/wallpapers", axum::routing::get(background::handler::list_bing_wallpapers));
 
     let protected_routes = axum::Router::new()
         .route("/api/auth/me", axum::routing::get(auth::handler::me))
@@ -73,7 +75,10 @@ async fn main() {
         .route("/api/categories/{id}", axum::routing::put(nav::handler::update_category).delete(nav::handler::delete_category))
         .route("/api/favicon", axum::routing::get(nav::handler::fetch_favicon))
         .route("/api/page-meta", axum::routing::get(nav::handler::fetch_page_meta))
-        .route("/api/upload", axum::routing::post(upload::handler::upload_file))
+        .route("/api/upload", axum::routing::post(upload::handler::upload_file).layer(DefaultBodyLimit::max(10 * 1024 * 1024)))
+        .route("/api/backgrounds", axum::routing::get(background::handler::list_backgrounds).post(background::handler::upload_background).layer(DefaultBodyLimit::max(15 * 1024 * 1024)))
+        .route("/api/backgrounds/{id}", axum::routing::delete(background::handler::delete_background))
+        .route("/api/bing/download", axum::routing::post(background::handler::download_bing_wallpaper))
         .route("/api/icons", axum::routing::get(upload::handler::list_icons).delete(upload::handler::delete_icon))
         .route("/api/icons/{id}", axum::routing::delete(upload::handler::delete_icon))
         .route("/api/export", axum::routing::get(import::handler::export_all))
