@@ -69,6 +69,7 @@ async fn main() {
         .route("/api/items/reorder", axum::routing::patch(nav::handler::reorder_items))
         .route("/api/items/{id}", axum::routing::put(nav::handler::update_item).delete(nav::handler::delete_item))
         .route("/api/categories", axum::routing::get(nav::handler::list_categories).post(nav::handler::create_category))
+        .route("/api/categories/reorder", axum::routing::patch(nav::handler::reorder_categories))
         .route("/api/categories/{id}", axum::routing::put(nav::handler::update_category).delete(nav::handler::delete_category))
         .route("/api/favicon", axum::routing::get(nav::handler::fetch_favicon))
         .route("/api/page-meta", axum::routing::get(nav::handler::fetch_page_meta))

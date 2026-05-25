@@ -6,6 +6,7 @@ export interface DataSource {
   updateItem(id: string, patch: Partial<NavItem>): Promise<NavItem>;
   deleteItem(id: string): Promise<void>;
   reorderItems(orders: { id: string; sortOrder: number }[]): Promise<void>;
+  reorderCategories(orders: { id: string; sortOrder: number }[]): Promise<void>;
 
   listCategories(): Promise<Category[]>;
   createCategory(c: Omit<Category, 'id'>): Promise<Category>;

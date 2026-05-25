@@ -73,6 +73,14 @@ export class LocalDataSource implements DataSource {
     await this.db.items.delete(id);
   }
 
+  async reorderCategories(orders: { id: string; sortOrder: number }[]): Promise<void> {
+    await this.db.transaction('rw', this.db.categories, async () => {
+      for (const { id, sortOrder } of orders) {
+        await this.db.categories.update(id, { sortOrder });
+      }
+    });
+  }
+
   async reorderItems(orders: { id: string; sortOrder: number }[]): Promise<void> {
     await this.db.transaction('rw', this.db.items, async () => {
       for (const { id, sortOrder } of orders) {

@@ -269,6 +269,31 @@ pub async fn update_category(
     Ok(Json(cat))
 }
 
+pub async fn reorder_categories(
+    State(pool): State<PgPool>,
+    Extension(auth): Extension<AuthUser>,
+    Json(req): Json<ReorderRequest>,
+) -> Result<axum::http::StatusCode, AppError> {
+    if req.items.is_empty() {
+        return Ok(axum::http::StatusCode::OK);
+    }
+
+    let mut tx = pool.begin().await?;
+    for entry in &req.items {
+        sqlx::query(
+            "UPDATE categories SET sort_order = $1, updated_at = NOW() WHERE id = $2 AND user_id = $3"
+        )
+        .bind(entry.sort_order)
+        .bind(entry.id)
+        .bind(auth.user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+
+    Ok(axum::http::StatusCode::OK)
+}
+
 // ── Favicon ──
 
 #[derive(Deserialize)]

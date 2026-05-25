@@ -50,7 +50,19 @@
               <button v-if="editingCat === null" class="btn-primary" @click="editingCat = {}">+ 新建分类</button>
             </div>
             <div class="table-wrap">
-              <div v-for="cat in store.categories" :key="cat.id" class="table-row">
+              <div
+                v-for="(cat, idx) in store.categories"
+                :key="cat.id"
+                class="table-row"
+                :class="{ 'drag-over': dragOverIndex === idx, dragging: dragIndex === idx }"
+                draggable="true"
+                @dragstart="onDragStart(idx, $event)"
+                @dragover.prevent="onDragOver(idx)"
+                @dragleave="onDragLeave"
+                @drop="onDrop(idx, $event)"
+                @dragend="onDragEnd"
+              >
+                <span class="drag-handle material-symbols-outlined">drag_indicator</span>
                 <span>{{ cat.name }}</span>
                 <div class="row-actions">
                   <button class="btn-link" @click="startEditCat(cat)">编辑</button>
@@ -230,6 +242,8 @@ function removeCustomEngine(key: string) {
 const editingCat = ref<Partial<Category> | null>(null);
 const catFormName = ref('');
 const catFormTileColumns = ref<number | undefined>(undefined);
+const dragIndex = ref<number | null>(null);
+const dragOverIndex = ref<number | null>(null);
 
 function startEditCat(cat: Category) {
   editingCat.value = { ...cat };
@@ -252,6 +266,46 @@ async function saveCat() {
 
 async function onDeleteCat(id: string) {
   if (confirm('确定删除此分类？')) await store.removeCategory(id);
+}
+
+// ── Drag & Drop reorder ──
+function onDragStart(idx: number, e: DragEvent) {
+  dragIndex.value = idx;
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+  }
+}
+
+function onDragOver(idx: number) {
+  if (dragIndex.value === null || dragIndex.value === idx) {
+    dragOverIndex.value = null;
+    return;
+  }
+  dragOverIndex.value = idx;
+}
+
+function onDragLeave() {
+  dragOverIndex.value = null;
+}
+
+function onDrop(idx: number, e: DragEvent) {
+  e.preventDefault();
+  if (dragIndex.value === null || dragIndex.value === idx) return;
+
+  const cats = [...store.categories];
+  const [removed] = cats.splice(dragIndex.value, 1);
+  cats.splice(idx, 0, removed);
+
+  const orders = cats.map((c, i) => ({ id: c.id, sortOrder: i }));
+  store.reorderCategories(orders);
+  dragIndex.value = null;
+  dragOverIndex.value = null;
+}
+
+function onDragEnd() {
+  dragIndex.value = null;
+  dragOverIndex.value = null;
 }
 
 // ── Import/Export ──
@@ -391,8 +445,20 @@ onMounted(() => {
   padding: 10px 16px;
   border-bottom: 1px solid #eee;
   font-size: 14px;
+  transition: background 0.15s;
+  cursor: default;
 }
 .table-row:last-child { border-bottom: none; }
+.table-row.dragging { opacity: 0.4; }
+.table-row.drag-over { background: #e8f0fe; border-bottom-color: #1a73e8; }
+.drag-handle {
+  margin-right: 10px;
+  color: #bbb;
+  font-size: 20px;
+  cursor: grab;
+  user-select: none;
+}
+.drag-handle:active { cursor: grabbing; }
 .row-actions { display: flex; gap: 12px; }
 .inline-form { display: flex; gap: 8px; align-items: center; }
 .inline-form input,

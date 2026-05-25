@@ -65,6 +65,13 @@ export class RemoteDataSource implements DataSource {
     });
   }
 
+  async reorderCategories(orders: { id: string; sortOrder: number }[]): Promise<void> {
+    await this.request<void>('/api/categories/reorder', {
+      method: 'PATCH',
+      body: JSON.stringify({ items: orders }),
+    });
+  }
+
   async listCategories(): Promise<Category[]> {
     return this.request<Category[]>('/api/categories');
   }

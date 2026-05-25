@@ -133,6 +133,15 @@ export const useStore = defineStore('main', () => {
     if (idx !== -1) categories.value[idx] = updated;
   }
 
+  async function reorderCategories(orders: { id: string; sortOrder: number }[]) {
+    await ds.reorderCategories(orders);
+    for (const { id, sortOrder } of orders) {
+      const cat = categories.value.find((c) => c.id === id);
+      if (cat) cat.sortOrder = sortOrder;
+    }
+    categories.value.sort((a, b) => a.sortOrder - b.sortOrder);
+  }
+
   async function removeCategory(id: string) {
     await ds.deleteCategory(id);
     categories.value = categories.value.filter((c) => c.id !== id);
@@ -214,7 +223,7 @@ export const useStore = defineStore('main', () => {
     items, categories, searchQuery, settings, capabilities, syncStatus,
     filteredItems, itemsByCategory,
     loadData, addItem, editItem, removeItem, reorder,
-    addCategory, editCategory, removeCategory,
+    addCategory, editCategory, removeCategory, reorderCategories,
     updateSettings, exportData, importData,
     auth, isLoggedIn, isAdmin,
     login, logout, fetchMe, fetchCaptcha,
