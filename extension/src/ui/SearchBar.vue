@@ -3,9 +3,9 @@
     <!-- Engine Selector -->
     <button class="engine-btn" @click.stop="showEngines = !showEngines" title="选择搜索引擎">
       <img
-        v-if="currentEngine.key === 'google'"
+        v-if="engineFavicon(currentEngine.key)"
         class="engine-icon"
-        src="https://www.google.com/favicon.ico"
+        :src="engineFavicon(currentEngine.key)!"
         alt=""
       />
       <span v-else class="engine-icon-placeholder">
@@ -46,6 +46,15 @@
         :class="{ active: eng.key === selectedKey }"
         @click.stop="selectEngine(eng.key)"
       >
+        <img
+          v-if="engineFavicon(eng.key)"
+          class="engine-option-icon"
+          :src="engineFavicon(eng.key)!"
+          alt=""
+        />
+        <span v-else class="engine-option-icon-placeholder">
+          <span class="material-symbols-outlined">search</span>
+        </span>
         <span class="engine-option-name">{{ eng.name }}</span>
         <span v-if="eng.key === selectedKey" class="material-symbols-outlined check">check</span>
       </div>
@@ -89,6 +98,18 @@ const engines = ref(loadEngines());
 const ENGINE_KEY = 'ss-panel-search-engine';
 const selectedKey = ref(localStorage.getItem(ENGINE_KEY) || 'google');
 const currentEngine = computed(() => engines.value.find((e) => e.key === selectedKey.value) || engines.value[0]);
+
+const ENGINE_FAVICONS: Record<string, string> = {
+  google: 'https://www.google.com/favicon.ico',
+  bing: 'https://www.bing.com/favicon.ico',
+  duckduckgo: 'https://duckduckgo.com/favicon.ico',
+  baidu: 'https://www.baidu.com/favicon.ico',
+  github: 'https://github.com/favicon.ico',
+};
+
+function engineFavicon(key: string): string | undefined {
+  return ENGINE_FAVICONS[key];
+}
 
 function selectEngine(key: string) {
   selectedKey.value = key;
@@ -286,6 +307,32 @@ input::placeholder {
   color: #333;
   cursor: pointer;
   transition: background 0.1s;
+  gap: 8px;
+}
+
+.engine-option-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.engine-option-icon-placeholder {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.engine-option-icon-placeholder .material-symbols-outlined {
+  font-size: 14px;
+  color: #999;
+}
+
+.engine-option-name {
+  flex: 1;
 }
 
 .engine-option:hover {

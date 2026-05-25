@@ -18,7 +18,8 @@ fn ensure_upload_dir() -> PathBuf {
 
 // Upload a file, returns the URL path
 pub async fn upload_file(
-    Extension(_auth): Extension<AuthUser>,
+    State(pool): State<PgPool>,
+    Extension(auth): Extension<AuthUser>,
     mut multipart: Multipart,
 ) -> Result<Json<serde_json::Value>, AppError> {
     ensure_upload_dir();
@@ -61,6 +62,18 @@ pub async fn upload_file(
         })?;
 
         let url = format!("/uploads/{}", filename);
+
+        // Also add to icons library for reuse
+        sqlx::query(
+            "INSERT INTO icons (id, user_id, domain, file_path, is_custom) VALUES ($1, $2, NULL, $3, TRUE)"
+        )
+        .bind(Uuid::new_v4())
+        .bind(auth.user_id)
+        .bind(&url)
+        .execute(&pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("保存图标到库失败: {}", e)))?;
+
         return Ok(Json(serde_json::json!({ "url": url })));
     }
 

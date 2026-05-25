@@ -6,10 +6,15 @@
       <header class="topbar">
         <h1 class="topbar-title">{{ panelTitle }}</h1>
         <div class="topbar-actions">
+          <button class="topbar-pill" @click="openBookmarks">
+            <span class="material-symbols-outlined">star</span> 书签
+          </button>
+          <button class="topbar-pill" @click="openHistory">
+            <span class="material-symbols-outlined">history</span> 历史记录
+          </button>
           <button class="icon-btn" title="设置" @click="openSettings">
             <span class="material-symbols-outlined">settings</span>
           </button>
-          <div class="avatar" :title="store.auth.username ?? ''">{{ firstChar }}</div>
         </div>
       </header>
 
@@ -23,16 +28,6 @@
         <!-- Search -->
         <div class="search-wrapper">
           <SearchBar v-model="store.searchQuery" />
-        </div>
-
-        <!-- Quick Filters -->
-        <div class="filter-pills">
-          <button class="filter-pill" @click="openBookmarks">
-            <span class="material-symbols-outlined">star</span> 书签
-          </button>
-          <button class="filter-pill" @click="openHistory">
-            <span class="material-symbols-outlined">history</span> 历史记录
-          </button>
         </div>
 
         <!-- Empty State -->
@@ -70,14 +65,6 @@
           />
         </div>
 
-        <!-- Keyboard Shortcuts -->
-        <footer class="shortcuts">
-          <span class="shortcut"><kbd>⌘K</kbd> 打开搜索</span>
-          <span class="shortcut"><kbd>⌘B</kbd> 打开书签</span>
-          <span class="shortcut"><kbd>⌘,</kbd> 打开设置</span>
-          <span class="shortcut"><kbd>↑ ↓ ← →</kbd> 选择项目</span>
-          <span class="shortcut"><kbd>Enter</kbd> 打开</span>
-        </footer>
       </div>
 
       <!-- Edit Dialog -->
@@ -117,8 +104,6 @@ const newItemCategoryId = ref<string | undefined>(undefined);
 const uncategorizedItems = computed(() =>
   store.itemsByCategory.get('__uncategorized__') ?? []
 );
-
-const firstChar = computed(() => store.auth.username?.charAt(0).toUpperCase() ?? '?');
 
 const TITLE_KEY = 'ss-panel-title';
 const panelTitle = ref(localStorage.getItem(TITLE_KEY) || 'SS Panel');
@@ -345,18 +330,30 @@ body.has-custom-bg::after {
   font-size: 22px;
 }
 
-.avatar {
-  width: 36px; height: 36px;
-  border-radius: 50%;
-  background: #2f65ff;
-  color: white;
+.topbar-pill {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 600;
+  gap: 4px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #434655;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 13px;
   cursor: pointer;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  transition: all 0.2s;
+}
+
+.topbar-pill:hover {
+  background: rgba(255, 255, 255, 0.45);
+  color: #1a1c1e;
+}
+
+.topbar-pill .material-symbols-outlined {
+  font-size: 16px;
 }
 
 /* ── Content ── */
@@ -392,41 +389,6 @@ body.has-custom-bg::after {
 .search-wrapper {
   max-width: 720px;
   margin: 0 auto 2rem;
-}
-
-/* ── Filter Pills ── */
-.filter-pills {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-bottom: 2.5rem;
-  flex-wrap: wrap;
-}
-
-.filter-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.5rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  color: #434655;
-  font-family: 'Hanken Grotesk', sans-serif;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.filter-pill:hover {
-  background: rgba(255, 255, 255, 0.4);
-  color: #1a1c1e;
-}
-
-.filter-pill .material-symbols-outlined {
-  font-size: 18px;
 }
 
 /* ── Bento Grid ── */
@@ -469,35 +431,6 @@ body.has-custom-bg::after {
   box-shadow: 0 4px 16px rgba(0, 74, 224, 0.3);
 }
 
-/* ── Shortcuts Footer ── */
-.shortcuts {
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
-  margin-top: 3rem;
-  flex-wrap: wrap;
-  color: rgba(255, 255, 255, 0.6);
-  font-family: 'Hanken Grotesk', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-}
-
-.shortcut {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.shortcut kbd {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2px 8px;
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-  font-family: inherit;
-  font-size: 11px;
-}
-
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .topbar {
@@ -512,10 +445,6 @@ body.has-custom-bg::after {
   }
   .bento-grid {
     grid-template-columns: 1fr;
-  }
-  .shortcuts {
-    gap: 0.75rem;
-    font-size: 11px;
   }
 }
 </style>

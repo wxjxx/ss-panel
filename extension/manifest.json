@@ -13,6 +13,7 @@
     "service_worker": "service-worker.js"
   },
   "action": {
-    "default_title": "SS Panel"
+    "default_title": "SS Panel",
+    "default_popup": "popup.html"
   }
 }
