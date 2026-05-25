@@ -186,3 +186,37 @@ jobs:
 
             下载 `ss-panel-extension.zip`，解压后在 Chrome 扩展管理页面加载。
           files: ss-panel-extension.zip
+
+  deploy:
+    needs: [release]
+    runs-on: ubuntu-22.04
+    if: success()
+    steps:
+      - name: Deploy to server
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DEPLOY_HOST:-}" ] || [ -z "${DEPLOY_USER:-}" ] || [ -z "${DEPLOY_KEY:-}" ]; then
+            echo "Deploy secrets not configured. Set DEPLOY_HOST, DEPLOY_USER, DEPLOY_KEY." >&2
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          echo "${DEPLOY_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=10 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" << 'REMOTE'
+            set -euo pipefail
+            cd "${DEPLOY_PATH:-/opt/ss-panel}"
+            docker compose pull
+            docker compose up -d --remove-orphans
+            docker image prune -f
+          REMOTE
