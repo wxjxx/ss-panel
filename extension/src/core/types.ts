@@ -3,6 +3,7 @@ export interface NavItem {
   title: string;
   url: string;
   icon?: string;
+  description?: string;
   categoryId?: string;
   sortOrder: number;
   createdAt: string;

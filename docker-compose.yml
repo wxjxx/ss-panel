@@ -1,0 +1,14 @@
+services:
+  ss-panel:
+    image: ${SS_PANEL_IMAGE:-ghcr.io/your-org/ss-panel-server:latest}
+    container_name: ss-panel
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - HOST=0.0.0.0
+      - PORT=3000
+    volumes:
+      - ./data:/app/uploads

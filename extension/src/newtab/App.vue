@@ -4,7 +4,7 @@
     <template v-else>
       <!-- Fixed Topbar -->
       <header class="topbar">
-        <h1 class="topbar-title">SS Panel</h1>
+        <h1 class="topbar-title">{{ panelTitle }}</h1>
         <div class="topbar-actions">
           <button class="icon-btn" title="设置" @click="openSettings">
             <span class="material-symbols-outlined">settings</span>
@@ -27,17 +27,11 @@
 
         <!-- Quick Filters -->
         <div class="filter-pills">
-          <button class="filter-pill">
-            <span class="material-symbols-outlined">schedule</span> 最近访问
-          </button>
-          <button class="filter-pill">
+          <button class="filter-pill" @click="openBookmarks">
             <span class="material-symbols-outlined">star</span> 书签
           </button>
-          <button class="filter-pill">
+          <button class="filter-pill" @click="openHistory">
             <span class="material-symbols-outlined">history</span> 历史记录
-          </button>
-          <button class="filter-pill">
-            <span class="material-symbols-outlined">task_alt</span> 待办事项
           </button>
         </div>
 
@@ -95,12 +89,15 @@
         @save="onSaveItem"
         @close="dialogVisible = false"
       />
+
+      <!-- Settings Dialog -->
+      <SettingsDialog v-if="showSettings" @close="showSettings = false" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
+import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useStore } from '@/core/store';
 import type { NavItem, BackgroundSettings } from '@/core/types';
 import { PRESET_BACKGROUNDS } from '@/core/types';
@@ -108,9 +105,11 @@ import LoginForm from '@/ui/LoginForm.vue';
 import SearchBar from '@/ui/SearchBar.vue';
 import CategorySection from '@/ui/CategorySection.vue';
 import EditDialog from '@/ui/EditDialog.vue';
+import SettingsDialog from '@/ui/SettingsDialog.vue';
 
 const store = useStore();
 
+const showSettings = ref(false);
 const dialogVisible = ref(false);
 const editingItem = ref<NavItem | null>(null);
 const newItemCategoryId = ref<string | undefined>(undefined);
@@ -120,6 +119,15 @@ const uncategorizedItems = computed(() =>
 );
 
 const firstChar = computed(() => store.auth.username?.charAt(0).toUpperCase() ?? '?');
+
+const TITLE_KEY = 'ss-panel-title';
+const panelTitle = ref(localStorage.getItem(TITLE_KEY) || 'SS Panel');
+
+function onStorageChange(e: StorageEvent) {
+  if (e.key === TITLE_KEY) {
+    panelTitle.value = e.newValue || 'SS Panel';
+  }
+}
 
 const greeting = computed(() => {
   const h = new Date().getHours();
@@ -185,10 +193,23 @@ function applyBackground() {
 onMounted(() => {
   store.loadData();
   applyBackground();
+  window.addEventListener('storage', onStorageChange);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('storage', onStorageChange);
 });
 
 function openSettings() {
-  chrome.runtime.openOptionsPage?.();
+  showSettings.value = true;
+}
+
+function openBookmarks() {
+  chrome.tabs.update({ url: 'chrome://bookmarks/' });
+}
+
+function openHistory() {
+  chrome.tabs.update({ url: 'chrome://history/' });
 }
 
 function openAddDialog(categoryId?: string) {
@@ -206,7 +227,7 @@ function openEditDialog(id: string) {
   }
 }
 
-async function onSaveItem(data: { title: string; url: string; icon?: string; categoryId?: string }) {
+async function onSaveItem(data: { title: string; url: string; icon?: string; description?: string; categoryId?: string }) {
   if (editingItem.value) {
     await store.editItem(editingItem.value.id, data);
   } else {
@@ -214,6 +235,7 @@ async function onSaveItem(data: { title: string; url: string; icon?: string; cat
       title: data.title,
       url: data.url,
       icon: data.icon,
+      description: data.description,
       categoryId: data.categoryId,
       sortOrder: store.items.length,
     });

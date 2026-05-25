@@ -65,6 +65,7 @@ const collapsed = ref(false);
 const isAdmin = computed(() => store.isAdmin);
 
 const navItems = [
+  { key: 'general', icon: '⚙️', label: '通用设置' },
   { key: 'categories', icon: '📂', label: '分类管理' },
   { key: 'icons', icon: '🖼️', label: '图标库' },
   { key: 'background', icon: '🎨', label: '背景设置' },

@@ -71,7 +71,7 @@ pub async fn create_item(
     let sort_order = req.sort_order.unwrap_or(0);
 
     let item = sqlx::query_as::<_, NavItem>(
-        "INSERT INTO nav_items (id, user_id, category_id, title, url, icon, sort_order) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *"
+        "INSERT INTO nav_items (id, user_id, category_id, title, url, icon, description, sort_order) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *"
     )
     .bind(Uuid::new_v4())
     .bind(auth.user_id)
@@ -79,6 +79,7 @@ pub async fn create_item(
     .bind(req.title.trim())
     .bind(req.url.trim())
     .bind(req.icon)
+    .bind(req.description)
     .bind(sort_order)
     .fetch_one(&pool)
     .await?;
@@ -110,15 +111,17 @@ pub async fn update_item(
         .filter(|s| !s.is_empty())
         .unwrap_or(existing.url);
     let icon = req.icon.or(existing.icon);
+    let description = req.description.or(existing.description);
     let category_id = req.category_id.or(existing.category_id);
     let sort_order = req.sort_order.unwrap_or(existing.sort_order);
 
     let item = sqlx::query_as::<_, NavItem>(
-        "UPDATE nav_items SET title = $1, url = $2, icon = $3, category_id = $4, sort_order = $5, updated_at = NOW() WHERE id = $6 AND user_id = $7 RETURNING *"
+        "UPDATE nav_items SET title = $1, url = $2, icon = $3, description = $4, category_id = $5, sort_order = $6, updated_at = NOW() WHERE id = $7 AND user_id = $8 RETURNING *"
     )
     .bind(&title)
     .bind(&url)
     .bind(icon)
+    .bind(description)
     .bind(category_id)
     .bind(sort_order)
     .bind(item_id)
@@ -301,6 +304,73 @@ pub async fn fetch_favicon(
     }
 
     Ok(Json(serde_json::json!({ "icon": serde_json::Value::Null })))
+}
+
+// ── Page Meta (title + favicon) ──
+
+#[derive(Deserialize)]
+pub struct PageMetaQuery {
+    url: String,
+}
+
+pub async fn fetch_page_meta(
+    State(pool): State<PgPool>,
+    Extension(auth): Extension<AuthUser>,
+    Query(q): Query<PageMetaQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (compatible; SSPanel/1.0)")
+        .build()
+        .map_err(|e| AppError::Internal(format!("Failed to create HTTP client: {}", e)))?;
+
+    let parsed = url::Url::parse(&q.url).map_err(|_| AppError::Validation("Invalid URL".into()))?;
+    let domain = parsed.host_str().unwrap_or(&q.url).to_string();
+
+    let mut title = String::new();
+    let mut icon: Option<String> = None;
+
+    // Fetch page HTML and extract <title>
+    match client.get(&q.url).send().await {
+        Ok(resp) if resp.status().is_success() => {
+            if let Ok(html) = resp.text().await {
+                let lower = html.to_lowercase();
+                if let Some(start) = lower.find("<title") {
+                    let after = &lower[start..];
+                    if let Some(close) = after.find('>') {
+                        let content_start = start + close + 1;
+                        if let Some(end) = lower[content_start..].find("</title>") {
+                            title = html[content_start..content_start + end].trim().to_string();
+                        }
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+
+    // Fetch favicon (same logic as fetch_favicon but without saving to disk)
+    let favicon_urls = [
+        format!("https://www.google.com/s2/favicons?domain={}&sz=64", domain),
+        format!("https://{}/favicon.ico", domain),
+    ];
+
+    for fav_url in &favicon_urls {
+        match client.get(fav_url).send().await {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(bytes) = resp.bytes().await {
+                    if !bytes.is_empty() {
+                        match save_favicon_to_disk(&pool, auth.user_id, &domain, &bytes).await {
+                            Ok(url_path) => { icon = Some(url_path); break; }
+                            Err(_) => continue,
+                        }
+                    }
+                }
+            }
+            _ => continue,
+        }
+    }
+
+    Ok(Json(serde_json::json!({ "title": title, "icon": icon })))
 }
 
 pub async fn delete_category(

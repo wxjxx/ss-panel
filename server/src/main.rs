@@ -65,6 +65,7 @@ async fn main() {
         .route("/api/categories", axum::routing::get(nav::handler::list_categories).post(nav::handler::create_category))
         .route("/api/categories/{id}", axum::routing::put(nav::handler::update_category).delete(nav::handler::delete_category))
         .route("/api/favicon", axum::routing::get(nav::handler::fetch_favicon))
+        .route("/api/page-meta", axum::routing::get(nav::handler::fetch_page_meta))
         .route("/api/upload", axum::routing::post(upload::handler::upload_file))
         .route("/api/icons", axum::routing::get(upload::handler::list_icons).delete(upload::handler::delete_icon))
         .route("/api/icons/{id}", axum::routing::delete(upload::handler::delete_icon))

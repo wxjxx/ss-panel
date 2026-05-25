@@ -1,7 +1,6 @@
 <template>
   <div
     class="site-tile"
-    :title="item.url"
     @click="openUrl"
     @contextmenu.prevent="showMenu"
   >
@@ -10,6 +9,9 @@
       <span v-else class="tile-placeholder">{{ firstChar }}</span>
     </div>
     <span class="tile-label">{{ item.title }}</span>
+
+    <!-- Description Tooltip -->
+    <div v-if="item.description" class="tile-tooltip">{{ item.description }}</div>
 
     <!-- Context Menu -->
     <div v-if="menuVisible" class="context-menu">
@@ -84,6 +86,34 @@ function hideMenu() {
 
 .site-tile:hover {
   background: rgba(255, 255, 255, 0.5);
+}
+
+.site-tile:hover .tile-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ── Description Tooltip ── */
+.tile-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.82);
+  color: white;
+  font-size: 12px;
+  font-family: 'Hanken Grotesk', sans-serif;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+  z-index: 30;
+  pointer-events: none;
 }
 
 .tile-icon {

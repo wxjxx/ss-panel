@@ -1,7 +1,7 @@
 <template>
   <div class="search-pill" :class="{ focused }">
     <!-- Engine Selector -->
-    <button class="engine-btn" @click="showEngines = !showEngines" title="选择搜索引擎">
+    <button class="engine-btn" @click.stop="showEngines = !showEngines" title="选择搜索引擎">
       <img
         v-if="currentEngine.key === 'google'"
         class="engine-icon"
@@ -114,6 +114,7 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
 <style scoped>
 .search-pill {
   position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   background: rgba(255, 255, 255, 0.6);

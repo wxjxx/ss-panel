@@ -7,6 +7,7 @@ pub struct CreateItemRequest {
     pub title: String,
     pub url: String,
     pub icon: Option<String>,
+    pub description: Option<String>,
     pub category_id: Option<Uuid>,
     pub sort_order: Option<i32>,
 }
@@ -17,6 +18,7 @@ pub struct UpdateItemRequest {
     pub title: Option<String>,
     pub url: Option<String>,
     pub icon: Option<String>,
+    pub description: Option<String>,
     pub category_id: Option<Uuid>,
     pub sort_order: Option<i32>,
 }

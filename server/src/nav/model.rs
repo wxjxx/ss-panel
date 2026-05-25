@@ -12,6 +12,7 @@ pub struct NavItem {
     pub title: String,
     pub url: String,
     pub icon: Option<String>,
+    pub description: Option<String>,
     pub sort_order: i32,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
