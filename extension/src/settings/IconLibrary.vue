@@ -5,10 +5,24 @@
         <h2>图标库</h2>
         <p class="panel-desc">管理书签图标，支持自动缓存和自定义上传</p>
       </div>
-      <label class="btn-primary upload-label">
-        + 上传图标
-        <input type="file" accept="image/*" hidden @change="onUpload" />
-      </label>
+      <div class="header-actions">
+        <button
+          class="btn-secondary"
+          :disabled="batchRunning"
+          @click="batchFetch"
+        >
+          {{ batchRunning ? `获取中 ${batchDone}/${batchTotal}...` : '批量获取图标' }}
+        </button>
+        <label class="btn-primary upload-label">
+          + 上传图标
+          <input type="file" accept="image/*" hidden @change="onUpload" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Batch progress -->
+    <div v-if="batchResult" class="batch-result" :class="batchResult.level">
+      {{ batchResult.message }}
     </div>
 
     <div v-if="loading" class="empty-hint">加载中...</div>
@@ -142,6 +156,63 @@ async function onUpload(e: Event) {
   }
 }
 
+// ── Batch favicon fetch ──
+const batchRunning = ref(false);
+const batchTotal = ref(0);
+const batchDone = ref(0);
+const batchResult = ref<{ level: string; message: string } | null>(null);
+
+async function batchFetch() {
+  if (batchRunning.value) return;
+  batchRunning.value = true;
+  batchResult.value = null;
+
+  try {
+    // Get items without icons
+    const noIconItems = store.items.filter((item) => !item.icon);
+    if (noIconItems.length === 0) {
+      batchResult.value = { level: 'info', message: '所有书签都已有图标' };
+      return;
+    }
+
+    // Extract unique domains
+    const domains = new Set<string>();
+    for (const item of noIconItems) {
+      try {
+        const url = new URL(item.url);
+        domains.add(url.hostname);
+      } catch { /* skip invalid URLs */ }
+    }
+
+    if (domains.size === 0) {
+      batchResult.value = { level: 'warn', message: '没有可解析的域名' };
+      return;
+    }
+
+    batchTotal.value = domains.size;
+    batchDone.value = 0;
+
+    const base = store.settings.backendUrl;
+    const token = store.auth.token;
+
+    for (const domain of domains) {
+      try {
+        await fetch(`${base}/api/favicon?domain=${encodeURIComponent(domain)}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+      } catch { /* skip failed domains */ }
+      batchDone.value++;
+    }
+
+    batchResult.value = { level: 'success', message: `完成！已为 ${domains.size} 个域名获取图标` };
+    await fetchIcons();
+  } catch {
+    batchResult.value = { level: 'error', message: '批量获取失败' };
+  } finally {
+    batchRunning.value = false;
+  }
+}
+
 onMounted(fetchIcons);
 </script>
 
@@ -150,10 +221,24 @@ onMounted(fetchIcons);
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .panel-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
 .panel-desc { font-size: 12px; color: #999; margin: 2px 0 0; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
 .btn-primary {
   padding: 8px 16px; border: none; border-radius: 8px;
   background: #1a73e8; color: white; font-size: 13px; cursor: pointer;
 }
+.btn-secondary {
+  padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px;
+  background: white; color: #333; font-size: 13px; cursor: pointer;
+}
+.btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary:hover:not(:disabled) { background: #f0f0f0; }
+.batch-result {
+  padding: 8px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
+}
+.batch-result.info { background: #e8f0fe; color: #1a73e8; }
+.batch-result.success { background: #e6f4ea; color: #1e8e3e; }
+.batch-result.warn { background: #fef7e0; color: #f9ab00; }
+.batch-result.error { background: #fce8e6; color: #e74c3c; }
 .upload-label { display: inline-block; cursor: pointer; }
 .empty-hint { text-align: center; color: #999; padding: 32px 0; font-size: 14px; }
 .error-hint { text-align: center; color: #e74c3c; padding: 32px 0; font-size: 14px; }
