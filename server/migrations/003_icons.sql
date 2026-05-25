@@ -1,4 +1,4 @@
-CREATE TABLE icons (
+CREATE TABLE IF NOT EXISTS icons (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   domain      TEXT,
@@ -7,5 +7,5 @@ CREATE TABLE icons (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_icons_user ON icons(user_id);
-CREATE INDEX idx_icons_domain ON icons(domain);
+CREATE INDEX IF NOT EXISTS idx_icons_user ON icons(user_id);
+CREATE INDEX IF NOT EXISTS idx_icons_domain ON icons(domain);

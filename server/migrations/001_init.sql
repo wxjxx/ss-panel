@@ -1,11 +1,11 @@
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   username   TEXT NOT NULL UNIQUE,
   password   TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS categories (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name       TEXT NOT NULL,
@@ -14,9 +14,9 @@ CREATE TABLE categories (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_categories_user ON categories(user_id);
+CREATE INDEX IF NOT EXISTS idx_categories_user ON categories(user_id);
 
-CREATE TABLE nav_items (
+CREATE TABLE IF NOT EXISTS nav_items (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
@@ -28,5 +28,5 @@ CREATE TABLE nav_items (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_nav_items_user ON nav_items(user_id);
-CREATE INDEX idx_nav_items_category ON nav_items(category_id);
+CREATE INDEX IF NOT EXISTS idx_nav_items_user ON nav_items(user_id);
+CREATE INDEX IF NOT EXISTS idx_nav_items_category ON nav_items(category_id);
