@@ -1,16 +1,20 @@
 <template>
-  <section class="category-section">
-    <div class="category-header">
-      <h2 class="category-name">{{ name }}</h2>
-      <button class="add-btn" @click="$emit('add')">+ 添加</button>
+  <section class="glass-card">
+    <div class="card-header">
+      <span class="card-icon" :style="{ color: color }">
+        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">{{ icon }}</span>
+      </span>
+      <h3 class="card-title">{{ name }}</h3>
+      <span class="card-count">{{ count }}</span>
+      <button class="add-btn" title="添加书签" @click="$emit('add')">+</button>
     </div>
-    <div class="category-grid">
+    <div class="tile-grid">
       <NavCard
         v-for="item in items"
         :key="item.id"
         :item="item"
-        @edit="(id) => $emit('edit', id)"
-        @delete="(id) => $emit('delete', id)"
+        @edit="(id: string) => $emit('edit', id)"
+        @delete="(id: string) => $emit('delete', id)"
       />
     </div>
   </section>
@@ -23,6 +27,9 @@ import NavCard from './NavCard.vue';
 defineProps<{
   name: string;
   items: NavItem[];
+  icon: string;
+  color: string;
+  count: number;
 }>();
 
 defineEmits<{
@@ -33,41 +40,88 @@ defineEmits<{
 </script>
 
 <style scoped>
-.category-section {
-  margin-bottom: 24px;
-  background: var(--glass-bg, transparent);
-  backdrop-filter: blur(var(--glass-blur, 0px));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
-  border-radius: 12px;
-  padding: 12px;
+.glass-card {
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s;
 }
-.category-header {
+
+.glass-card:hover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.card-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  padding: 0 4px;
+  gap: 8px;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
-.category-name {
-  font-size: 16px;
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-icon .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.card-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
   font-weight: 600;
-  color: #555;
+  color: #1a1c1e;
+  line-height: 28px;
 }
+
+.card-count {
+  margin-left: auto;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 14px;
+  color: #737687;
+  background: rgba(255, 255, 255, 0.3);
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
 .add-btn {
-  background: none;
+  width: 28px; height: 28px;
   border: none;
-  color: #1a73e8;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  color: #434655;
+  font-size: 18px;
   cursor: pointer;
-  font-size: 13px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  line-height: 1;
 }
+
 .add-btn:hover {
-  background: rgba(26, 115, 232, 0.08);
+  background: rgba(255, 255, 255, 0.55);
+  color: #1a1c1e;
 }
-.category-grid {
+
+.tile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
 }
 </style>

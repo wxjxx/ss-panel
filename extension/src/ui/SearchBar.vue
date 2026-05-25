@@ -1,25 +1,53 @@
 <template>
-  <div class="search-bar">
-    <span class="search-icon">🔍</span>
+  <div class="search-pill" :class="{ focused }">
+    <!-- Engine Selector -->
+    <button class="engine-btn" @click="showEngines = !showEngines" title="选择搜索引擎">
+      <img
+        v-if="currentEngine.key === 'google'"
+        class="engine-icon"
+        src="https://www.google.com/favicon.ico"
+        alt=""
+      />
+      <span v-else class="engine-icon-placeholder">
+        <span class="material-symbols-outlined">search</span>
+      </span>
+      <span class="engine-name">{{ currentEngine.name }}</span>
+      <span class="material-symbols-outlined engine-arrow">expand_more</span>
+    </button>
+
+    <div class="divider"></div>
+
+    <!-- Input -->
     <input
       ref="inputRef"
       type="text"
       :value="modelValue"
-      :placeholder="placeholder"
+      :placeholder="`实时过滤书签，按 Enter 使用 ${currentEngine.name} 搜索`"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @keydown.enter="onEnter"
+      @focus="focused = true"
+      @blur="focused = false"
     />
-    <div class="engine-selector" @click="showEngines = !showEngines" title="选择搜索引擎">
-      <span class="engine-label">{{ currentEngine.name }}</span>
-      <span class="engine-arrow">▾</span>
-      <div v-if="showEngines" class="engine-dropdown">
-        <div
-          v-for="eng in engines"
-          :key="eng.key"
-          class="engine-option"
-          :class="{ active: eng.key === selectedKey }"
-          @click.stop="selectEngine(eng.key)"
-        >{{ eng.name }}</div>
+
+    <!-- Trailing -->
+    <div class="trailing">
+      <span class="shortcut-hint"><kbd>⌘</kbd><kbd>K</kbd></span>
+      <button class="search-btn" @click="onEnter" aria-label="搜索">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+    </div>
+
+    <!-- Engine Dropdown -->
+    <div v-if="showEngines" class="engine-dropdown">
+      <div
+        v-for="eng in engines"
+        :key="eng.key"
+        class="engine-option"
+        :class="{ active: eng.key === selectedKey }"
+        @click.stop="selectEngine(eng.key)"
+      >
+        <span class="engine-option-name">{{ eng.name }}</span>
+        <span v-if="eng.key === selectedKey" class="material-symbols-outlined check">check</span>
       </div>
     </div>
   </div>
@@ -33,6 +61,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const showEngines = ref(false);
+const focused = ref(false);
 
 interface SearchEngine {
   key: string;
@@ -57,13 +86,9 @@ function loadEngines(): SearchEngine[] {
 }
 
 const engines = ref(loadEngines());
-
 const ENGINE_KEY = 'ss-panel-search-engine';
 const selectedKey = ref(localStorage.getItem(ENGINE_KEY) || 'google');
-
 const currentEngine = computed(() => engines.value.find((e) => e.key === selectedKey.value) || engines.value[0]);
-
-const placeholder = computed(() => `搜索书签，按回车用 ${currentEngine.value.name} 搜索网页...`);
 
 function selectEngine(key: string) {
   selectedKey.value = key;
@@ -79,9 +104,7 @@ function onEnter() {
 }
 
 function closeDropdown(e: MouseEvent) {
-  if (showEngines.value) {
-    showEngines.value = false;
-  }
+  if (showEngines.value) showEngines.value = false;
 }
 
 onMounted(() => document.addEventListener('click', closeDropdown));
@@ -89,61 +112,192 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
 </script>
 
 <style scoped>
-.search-bar {
-  display: flex;
-  align-items: center;
-  background: #f5f5f5;
-  border-radius: 12px;
-  padding: 10px 16px;
-  gap: 10px;
-  flex: 1;
-}
-.search-bar input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  font-size: 15px;
-  outline: none;
-  color: #333;
-  min-width: 0;
-}
-.search-bar input::placeholder {
-  color: #999;
-}
-.search-icon { font-size: 16px; flex-shrink: 0; }
-.engine-selector {
+.search-pill {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  background: #e8e8e8;
-  flex-shrink: 0;
-  user-select: none;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border-radius: 9999px;
+  padding: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s;
 }
-.engine-selector:hover { background: #ddd; }
-.engine-label { font-size: 12px; color: #555; }
-.engine-arrow { font-size: 10px; color: #999; }
+
+.search-pill.focused {
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── Engine Button ── */
+.engine-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.25rem 0.75rem 0.25rem 0.75rem;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #434655;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 14px;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.engine-btn:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.engine-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+}
+
+.engine-icon-placeholder {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.engine-icon-placeholder .material-symbols-outlined {
+  font-size: 18px;
+  color: #737687;
+}
+
+.engine-name {
+  font-weight: 500;
+}
+
+.engine-arrow {
+  font-size: 16px !important;
+  color: #999;
+}
+
+/* ── Divider ── */
+.divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(195, 197, 216, 0.3);
+  margin: 0 0.5rem;
+  flex-shrink: 0;
+}
+
+/* ── Input ── */
+input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 16px;
+  color: #1a1c1e;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+input::placeholder {
+  color: #737687;
+}
+
+/* ── Trailing ── */
+.trailing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 0.25rem;
+  flex-shrink: 0;
+}
+
+.shortcut-hint {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px;
+  background: rgba(226, 226, 229, 0.5);
+  border-radius: 4px;
+  border: 1px solid rgba(195, 197, 216, 0.3);
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 12px;
+  color: #737687;
+}
+
+.shortcut-hint kbd {
+  font-family: inherit;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .shortcut-hint { display: none; }
+}
+
+.search-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #004ae0;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s;
+}
+
+.search-btn:hover {
+  transform: scale(1.05);
+}
+
+.search-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* ── Engine Dropdown ── */
 .engine-dropdown {
   position: absolute;
-  top: 100%;
-  right: 0;
-  margin-top: 6px;
+  top: calc(100% + 8px);
+  left: 8px;
   background: white;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-  min-width: 140px;
-  z-index: 50;
-  padding: 4px 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+  min-width: 180px;
+  z-index: 60;
+  padding: 6px 0;
+  border: 1px solid rgba(0, 0, 0, 0.06);
 }
+
 .engine-option {
-  padding: 8px 16px;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-family: 'Hanken Grotesk', sans-serif;
   color: #333;
   cursor: pointer;
+  transition: background 0.1s;
 }
-.engine-option:hover { background: #f5f5f5; }
-.engine-option.active { color: #1a73e8; font-weight: 500; }
+
+.engine-option:hover {
+  background: #f5f5f5;
+}
+
+.engine-option.active {
+  color: #004ae0;
+  font-weight: 500;
+}
+
+.engine-option .check {
+  font-size: 18px;
+  color: #004ae0;
+}
 </style>

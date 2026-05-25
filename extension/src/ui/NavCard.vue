@@ -1,16 +1,18 @@
 <template>
   <div
-    class="nav-card"
+    class="site-tile"
     :title="item.url"
     @click="openUrl"
     @contextmenu.prevent="showMenu"
   >
-    <div class="nav-card-icon">
+    <div class="tile-icon">
       <img v-if="item.icon && !iconFailed" :src="iconSrc" :alt="item.title" @error="onIconError" />
-      <span v-else class="nav-card-placeholder">{{ firstChar }}</span>
+      <span v-else class="tile-placeholder">{{ firstChar }}</span>
     </div>
-    <span class="nav-card-title">{{ item.title }}</span>
-    <div v-if="menuVisible" class="nav-card-menu">
+    <span class="tile-label">{{ item.title }}</span>
+
+    <!-- Context Menu -->
+    <div v-if="menuVisible" class="context-menu">
       <button @click.stop="onEdit">编辑</button>
       <button @click.stop="onDelete">删除</button>
     </div>
@@ -34,9 +36,7 @@ const firstChar = computed(() => props.item.title.charAt(0).toUpperCase());
 const iconSrc = computed(() => {
   const icon = props.item.icon;
   if (!icon) return '';
-  // data URL or full HTTP URL — use directly
   if (icon.startsWith('data:') || icon.startsWith('http')) return icon;
-  // Relative path from server — prepend backend URL
   const base = store.settings.backendUrl || '';
   return base ? `${base}${icon}` : icon;
 });
@@ -70,73 +70,92 @@ function hideMenu() {
 </script>
 
 <style scoped>
-.nav-card {
+.site-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 12px;
+  gap: 8px;
+  padding: 8px;
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
-  min-width: 96px;
 }
-.nav-card:hover {
-  background: var(--glass-bg, rgba(0, 0, 0, 0.06));
-  backdrop-filter: blur(var(--glass-blur, 0px));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 0px));
+
+.site-tile:hover {
+  background: rgba(255, 255, 255, 0.5);
 }
-.nav-card-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #f0f0f0;
+
+.tile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
   overflow: hidden;
+  transition: transform 0.2s;
 }
-.nav-card-icon img {
-  width: 32px;
-  height: 32px;
+
+.site-tile:hover .tile-icon {
+  transform: scale(1.1);
+}
+
+.tile-icon img {
+  width: 24px;
+  height: 24px;
   object-fit: contain;
 }
-.nav-card-placeholder {
-  font-size: 20px;
-  font-weight: 600;
-  color: #666;
+
+.tile-placeholder {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #737687;
 }
-.nav-card-title {
-  font-size: 13px;
-  color: #333;
+
+.tile-label {
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #434655;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 96px;
+  width: 100%;
+  line-height: 16px;
 }
-.nav-card-menu {
+
+/* ── Context Menu ── */
+.context-menu {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   padding: 4px 0;
-  z-index: 10;
+  z-index: 20;
 }
-.nav-card-menu button {
+
+.context-menu button {
   display: block;
   width: 100%;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border: none;
   background: none;
   cursor: pointer;
   font-size: 13px;
+  font-family: 'Hanken Grotesk', sans-serif;
   text-align: left;
+  color: #333;
+  white-space: nowrap;
 }
-.nav-card-menu button:hover {
+
+.context-menu button:hover {
   background: #f5f5f5;
 }
 </style>
