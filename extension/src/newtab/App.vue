@@ -307,9 +307,6 @@ body.has-custom-bg::after {
 
 /* ── Topbar ── */
 .topbar {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 50;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -385,7 +382,7 @@ body.has-custom-bg::after {
 /* ── Content ── */
 .content {
   flex: 1;
-  padding: 7rem 2rem 6rem;
+  padding: 2rem 2rem 6rem;
   max-width: 1280px;
   margin: 0 auto;
   width: 100%;
@@ -462,7 +459,7 @@ body.has-custom-bg::after {
     padding: 0.75rem 1rem;
   }
   .content {
-    padding: 6rem 1rem 5rem;
+    padding: 1.5rem 1rem 5rem;
   }
   .greeting-text {
     font-size: 24px;

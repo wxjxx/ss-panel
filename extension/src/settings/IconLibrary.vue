@@ -175,36 +175,47 @@ async function batchFetch() {
       return;
     }
 
-    // Extract unique domains
-    const domains = new Set<string>();
+    // Build domain → item IDs mapping
+    const domainItems = new Map<string, string[]>();
     for (const item of noIconItems) {
       try {
-        const url = new URL(item.url);
-        domains.add(url.hostname);
+        const hostname = new URL(item.url).hostname;
+        if (!domainItems.has(hostname)) domainItems.set(hostname, []);
+        domainItems.get(hostname)!.push(item.id);
       } catch { /* skip invalid URLs */ }
     }
 
-    if (domains.size === 0) {
+    if (domainItems.size === 0) {
       batchResult.value = { level: 'warn', message: '没有可解析的域名' };
       return;
     }
 
-    batchTotal.value = domains.size;
+    batchTotal.value = domainItems.size;
     batchDone.value = 0;
 
     const base = store.settings.backendUrl;
     const token = store.auth.token;
+    let updated = 0;
 
-    for (const domain of domains) {
+    for (const [domain, itemIds] of domainItems) {
       try {
-        await fetch(`${base}/api/favicon?domain=${encodeURIComponent(domain)}`, {
+        const res = await fetch(`${base}/api/favicon?domain=${encodeURIComponent(domain)}`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.icon) {
+            for (const itemId of itemIds) {
+              await store.editItem(itemId, { icon: data.icon });
+              updated++;
+            }
+          }
+        }
       } catch { /* skip failed domains */ }
       batchDone.value++;
     }
 
-    batchResult.value = { level: 'success', message: `完成！已为 ${domains.size} 个域名获取图标` };
+    batchResult.value = { level: 'success', message: `完成！已为 ${domainItems.size} 个域名获取图标，更新了 ${updated} 个书签` };
     await fetchIcons();
   } catch {
     batchResult.value = { level: 'error', message: '批量获取失败' };
@@ -239,7 +250,7 @@ onMounted(fetchIcons);
 .batch-result.success { background: #e6f4ea; color: #1e8e3e; }
 .batch-result.warn { background: #fef7e0; color: #f9ab00; }
 .batch-result.error { background: #fce8e6; color: #e74c3c; }
-.upload-label { display: inline-block; cursor: pointer; }
+.upload-label { display: inline-flex; align-items: center; cursor: pointer; }
 .empty-hint { text-align: center; color: #999; padding: 32px 0; font-size: 14px; }
 .error-hint { text-align: center; color: #e74c3c; padding: 32px 0; font-size: 14px; }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
