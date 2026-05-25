@@ -5,9 +5,6 @@ on:
     tags:
       - 'v*'
 
-env:
-  IMAGE_NAME: ${{ gitea.repository_owner }}/${{ gitea.repository_name }}-server
-
 jobs:
   backend:
     runs-on: ubuntu-22.04
@@ -22,9 +19,11 @@ jobs:
 
           REGISTRY="${GITHUB_SERVER_URL#http://}"
           REGISTRY="${REGISTRY#https://}"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
           OWNER="$(printf '%s' '${{ gitea.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
-          IMAGE="$(printf '%s' '${{ gitea.repository_name }}-server' | tr '[:upper:]' '[:lower:]')"
-          FULL_IMAGE="${REGISTRY}/${OWNER}/${IMAGE}"
+          IMAGE="$(printf '%s' "${REPO_NAME}-server" | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${OWNER}/${IMAGE}"
+          FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}"
 
           TAG_SHA="sha-${GITHUB_SHA}"
           TAG_RELEASE=""
@@ -39,6 +38,7 @@ jobs:
 
           {
             echo "REGISTRY=${REGISTRY}"
+            echo "IMAGE_NAME=${IMAGE_NAME}"
             echo "FULL_IMAGE=${FULL_IMAGE}"
             echo "TAG_SHA=${TAG_SHA}"
             echo "TAG_RELEASE=${TAG_RELEASE}"
@@ -153,7 +153,11 @@ jobs:
         run: |
           REGISTRY="${GITHUB_SERVER_URL#http://}"
           REGISTRY="${REGISTRY#https://}"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          OWNER="$(printf '%s' '${{ gitea.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${OWNER}/${REPO_NAME}-server"
           echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
+          echo "IMAGE_NAME=${IMAGE_NAME}" >> "$GITHUB_ENV"
 
       - name: Create release
         uses: https://gitea.com/actions/release-action@v1
