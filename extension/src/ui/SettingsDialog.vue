@@ -123,7 +123,7 @@
               <button class="btn-primary" @click="doExport">导出 JSON</button>
               <label class="btn-primary import-label">
                 导入 JSON
-                <input type="file" accept=".json" hidden @change="doImport" />
+                <input type="file" accept=".json,.sun-panel.json" hidden @change="doImport" />
               </label>
             </div>
           </section>
@@ -140,6 +140,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useStore } from '@/core/store';
 import type { Category } from '@/core/types';
+import { convertSunPanelToSSPanel } from '@/utils/sunPanelConverter';
 import Sidebar from '@/ui/Sidebar.vue';
 import UserManagement from '@/settings/UserManagement.vue';
 import IconLibrary from '@/settings/IconLibrary.vue';
@@ -322,7 +323,15 @@ async function doExport() {
 async function doImport(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
-  await store.importData(file);
+  if (file.name.endsWith('.sun-panel.json')) {
+    const text = await file.text();
+    const raw = JSON.parse(text);
+    const converted = convertSunPanelToSSPanel(raw);
+    const json = JSON.stringify(converted);
+    await store.importData(new Blob([json], { type: 'application/json' }));
+  } else {
+    await store.importData(file);
+  }
   window.location.reload();
 }
 

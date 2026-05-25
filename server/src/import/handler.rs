@@ -55,6 +55,7 @@ pub struct ImportCategory {
     pub id: Option<Uuid>,
     pub name: String,
     pub sort_order: i32,
+    pub tile_columns: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -80,12 +81,13 @@ pub async fn import_all(
             continue;
         }
         sqlx::query(
-            "INSERT INTO categories (id, user_id, name, sort_order) VALUES ($1, $2, $3, $4)"
+            "INSERT INTO categories (id, user_id, name, sort_order, tile_columns) VALUES ($1, $2, $3, $4, $5)"
         )
         .bind(cat.id.unwrap_or_else(Uuid::new_v4))
         .bind(auth.user_id)
         .bind(cat.name.trim())
         .bind(cat.sort_order)
+        .bind(cat.tile_columns)
         .execute(&mut *tx)
         .await?;
         category_count += 1;
