@@ -49,12 +49,12 @@ jobs:
       - name: Login to Gitea Container Registry
         shell: bash
         env:
-          REGISTRY_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          REGISTRY_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
 
           if [ -z "${REGISTRY_TOKEN:-}" ]; then
-            echo "Container Registry token is empty. Set secrets.GITEA_TOKEN." >&2
+            echo "Container Registry token is empty. Set secrets.RELEASE_TOKEN." >&2
             exit 1
           fi
 
@@ -158,7 +158,7 @@ jobs:
       - name: Create release
         uses: https://gitea.com/actions/release-action@v1
         with:
-          token: ${{ secrets.GITEA_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag: ${{ github.ref_name }}
           title: ${{ github.ref_name }}
           body: |
