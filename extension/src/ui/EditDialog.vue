@@ -63,10 +63,10 @@
               v-for="ico in iconLibrary"
               :key="ico.id"
               class="icon-grid-item"
-              :class="{ selected: form.icon === ico.dataUrl }"
-              @click="form.icon = ico.dataUrl; selectLibIcon(ico.dataUrl)"
+              :class="{ selected: form.icon === libIconUrl(ico) }"
+              @click="form.icon = libIconUrl(ico); selectLibIcon()"
             >
-              <img :src="iconLibSrc(ico.dataUrl)" :alt="ico.domain || ''" @error="(e) => (e.target as HTMLImageElement).style.display='none'" />
+              <img :src="libIconUrl(ico)" :alt="ico.domain || ''" @error="(e) => (e.target as HTMLImageElement).style.display='none'" />
             </div>
           </div>
         </div>
@@ -186,7 +186,21 @@ async function fetchPageMeta() {
 const iconTab = ref('fetch');
 const uploading = ref(false);
 const uploadDone = ref(false);
-const iconLibrary = ref<{ id: string; dataUrl: string; domain?: string }[]>([]);
+interface LibIcon {
+  id: string;
+  domain?: string;
+  filePath?: string;
+  dataUrl?: string;
+}
+
+const iconLibrary = ref<LibIcon[]>([]);
+
+function libIconUrl(ico: LibIcon): string {
+  const path = ico.filePath || ico.dataUrl || '';
+  if (path.startsWith('data:') || path.startsWith('http')) return path;
+  const base = store.settings.backendUrl || '';
+  return base ? `${base}${path}` : path;
+}
 
 async function loadIconLibrary() {
   const backend = store.settings.backendUrl;
@@ -209,13 +223,7 @@ watch(iconTab, (tab) => {
   }
 });
 
-function iconLibSrc(dataUrl: string) {
-  if (dataUrl.startsWith('data:') || dataUrl.startsWith('http')) return dataUrl;
-  const base = store.settings.backendUrl || '';
-  return base ? `${base}${dataUrl}` : dataUrl;
-}
-
-function selectLibIcon(dataUrl: string) {
+function selectLibIcon() {
   uploadDone.value = true;
 }
 
