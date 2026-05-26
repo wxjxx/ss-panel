@@ -42,6 +42,19 @@ pub async fn upload_file(
             return Err(AppError::Validation("文件大小不能超过 5MB".into()));
         }
 
+        let hash = bytes_hash(&data);
+
+        // Check if an icon with this hash already exists for this user
+        if let Some(existing_path) = sqlx::query_scalar::<_, String>(
+            "SELECT file_path FROM icons WHERE user_id = $1 AND hash = $2",
+        )
+        .bind(auth.user_id)
+        .bind(&hash)
+        .fetch_optional(&pool)
+        .await? {
+            return Ok(Json(serde_json::json!({ "url": existing_path })));
+        }
+
         let ext = content_type.as_deref().map_or("png", |ct| {
             match ct {
                 "image/jpeg" => "jpg",
@@ -65,11 +78,12 @@ pub async fn upload_file(
 
         // Also add to icons library for reuse
         sqlx::query(
-            "INSERT INTO icons (id, user_id, domain, file_path, is_custom) VALUES ($1, $2, NULL, $3, TRUE)"
+            "INSERT INTO icons (id, user_id, domain, file_path, is_custom, hash) VALUES ($1, $2, NULL, $3, TRUE, $4)"
         )
         .bind(Uuid::new_v4())
         .bind(auth.user_id)
         .bind(&url)
+        .bind(&hash)
         .execute(&pool)
         .await
         .map_err(|e| AppError::Internal(format!("保存图标到库失败: {}", e)))?;
@@ -135,6 +149,11 @@ pub async fn delete_icon(
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
 
+fn bytes_hash(bytes: &[u8]) -> String {
+    use sha2::{Sha256, Digest};
+    format!("{:x}", Sha256::digest(bytes))
+}
+
 // Save a fetched favicon to the icons table and disk
 pub async fn save_favicon_to_disk(
     pool: &PgPool,
@@ -142,6 +161,43 @@ pub async fn save_favicon_to_disk(
     domain: &str,
     bytes: &[u8],
 ) -> Result<String, AppError> {
+    let hash = bytes_hash(bytes);
+
+    // Check if an icon with this hash already exists for this user
+    let existing_path = sqlx::query_scalar::<_, String>(
+        "SELECT file_path FROM icons WHERE user_id = $1 AND hash = $2",
+    )
+    .bind(user_id)
+    .bind(&hash)
+    .fetch_optional(pool)
+    .await?;
+
+    if let Some(path) = existing_path {
+        // Also update domain if this icon now maps to a new domain
+        let count = sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM icons WHERE user_id = $1 AND domain = $2",
+        )
+        .bind(user_id)
+        .bind(domain)
+        .fetch_one(pool)
+        .await?;
+
+        if count == 0 {
+            sqlx::query(
+                "INSERT INTO icons (id, user_id, domain, file_path, is_custom, hash) VALUES ($1, $2, $3, $4, FALSE, $5)"
+            )
+            .bind(Uuid::new_v4())
+            .bind(user_id)
+            .bind(domain)
+            .bind(&path)
+            .bind(&hash)
+            .execute(pool)
+            .await?;
+        }
+
+        return Ok(path);
+    }
+
     ensure_upload_dir();
 
     let ext = if bytes.len() >= 4 && &bytes[..4] == b"\x89PNG" {
@@ -175,12 +231,13 @@ pub async fn save_favicon_to_disk(
 
     if existing == 0 {
         sqlx::query(
-            "INSERT INTO icons (id, user_id, domain, file_path, is_custom) VALUES ($1, $2, $3, $4, FALSE)"
+            "INSERT INTO icons (id, user_id, domain, file_path, is_custom, hash) VALUES ($1, $2, $3, $4, FALSE, $5)"
         )
         .bind(Uuid::new_v4())
         .bind(user_id)
         .bind(domain)
         .bind(&url_path)
+        .bind(&hash)
         .execute(pool)
         .await?;
     }
