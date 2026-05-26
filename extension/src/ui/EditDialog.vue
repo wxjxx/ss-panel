@@ -332,7 +332,7 @@ h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-prim
   width: 100%;
   padding: 9px 12px;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border-strong);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   font-size: 14px;
   color: var(--text-primary);
@@ -442,7 +442,7 @@ h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-prim
   width: 48px; height: 48px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-default);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -471,7 +471,7 @@ h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-prim
   display: flex;
   gap: 0;
   margin-bottom: 8px;
-  border: 1px solid var(--glass-border-strong);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -494,7 +494,7 @@ h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-prim
 
 .icon-tab-content {
   padding: 10px;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--glass-bg);
 }
@@ -537,7 +537,7 @@ h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-prim
   width: 44px; height: 44px;
   border-radius: var(--radius-md);
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-default);
   display: flex;
   align-items: center;
   justify-content: center;

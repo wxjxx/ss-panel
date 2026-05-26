@@ -441,7 +441,7 @@ onMounted(() => {
   background: var(--glass-bg-strong);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-sm);
@@ -470,7 +470,7 @@ onMounted(() => {
   max-width: 400px;
   padding: 8px 12px;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border-strong);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-size: 14px;
   color: var(--text-primary);
@@ -528,7 +528,7 @@ onMounted(() => {
 .import-label { display: inline-block; cursor: pointer; }
 
 .table-wrap {
-  border: 1px solid var(--glass-border-strong);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-bottom: 12px;
@@ -539,7 +539,7 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 14px;
   color: var(--text-primary);
   transition: background 0.15s;
@@ -573,7 +573,7 @@ onMounted(() => {
 .inline-form select {
   padding: 8px 12px;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border-strong);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   font-size: 14px;
   color: var(--text-primary);
@@ -589,14 +589,14 @@ onMounted(() => {
 
 .empty-hint { padding: 16px; color: var(--text-hint); font-size: 13px; text-align: center; }
 
-.engine-list { border: 1px solid var(--glass-border-strong); border-radius: var(--radius-md); overflow: hidden; }
+.engine-list { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; }
 
 .engine-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 14px;
   cursor: pointer;
   background: transparent;

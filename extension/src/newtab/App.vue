@@ -324,7 +324,7 @@ async function onDeleteItem(id: string) {
   --surface-subtle: #f8f9fa;
   --surface-hover: #f5f5f5;
   --surface-active: #f0f0f0;
-  --surface-overlay: rgba(0, 0, 0, 0.4);
+  --surface-overlay: rgba(0, 0, 0, 0.2);
   --surface-shell: #f5f6fa;
 
   /* Borders (solid) */
