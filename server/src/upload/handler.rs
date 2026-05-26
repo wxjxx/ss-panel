@@ -208,8 +208,17 @@ pub async fn save_favicon_to_disk(
         "gif"
     } else if bytes.len() >= 4 && &bytes[..4] == b"\x00\x00\x01\x00" {
         "ico"
+    } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") || bytes.starts_with(b"<!DOCTYPE svg") {
+        "svg"
     } else {
-        "png"
+        // Heuristic: scan first 256 bytes for "<svg" or "<svg " (skip optional leading whitespace)
+        let head = &bytes[..bytes.len().min(256)];
+        let head_str = std::str::from_utf8(head).unwrap_or("");
+        if head_str.trim_start().starts_with("<svg") || head_str.trim_start().starts_with("<?xml") {
+            "svg"
+        } else {
+            "png"
+        }
     };
 
     let filename = format!("{}.{}", Uuid::new_v4(), ext);
