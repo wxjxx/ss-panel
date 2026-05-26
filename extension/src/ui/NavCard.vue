@@ -1,17 +1,22 @@
 <template>
   <div
     class="site-tile"
+    :class="{ 'tile-large': tileSize === 'large' }"
     @click="openUrl"
     @contextmenu.prevent="showMenu"
   >
-    <div class="tile-icon">
+    <div class="tile-icon" :class="{ 'tile-icon-large': tileSize === 'large' }">
       <img v-if="item.icon && !iconFailed" :src="iconSrc" :alt="item.title" @error="onIconError" />
       <span v-else class="tile-placeholder">{{ firstChar }}</span>
     </div>
-    <span class="tile-label">{{ item.title }}</span>
+    <div v-if="tileSize === 'large'" class="tile-body">
+      <span class="tile-label">{{ item.title }}</span>
+      <span v-if="item.description" class="tile-desc">{{ item.description }}</span>
+    </div>
+    <span v-else class="tile-label">{{ item.title }}</span>
 
-    <!-- Description Tooltip -->
-    <div v-if="item.description" class="tile-tooltip">{{ item.description }}</div>
+    <!-- Description Tooltip (small only) -->
+    <div v-if="tileSize !== 'large' && item.description" class="tile-tooltip">{{ item.description }}</div>
 
     <!-- Context Menu -->
     <div v-if="menuVisible" class="context-menu">
@@ -26,7 +31,7 @@ import { ref, computed } from 'vue';
 import type { NavItem } from '@/core/types';
 import { useStore } from '@/core/store';
 
-const props = defineProps<{ item: NavItem }>();
+const props = defineProps<{ item: NavItem; tileSize?: 'small' | 'large' }>();
 const emit = defineEmits<{ edit: [id: string]; delete: [id: string] }>();
 
 const store = useStore();
@@ -77,11 +82,12 @@ function hideMenu() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 6px;
+  padding: 10px 6px;
   border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
+  width: 96px;
 }
 
 .site-tile:hover {
@@ -93,7 +99,20 @@ function hideMenu() {
   visibility: visible;
 }
 
-/* ── Description Tooltip ── */
+/* ── Large Tile ── */
+.site-tile.tile-large {
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px;
+  gap: 12px;
+}
+
+.site-tile.tile-large:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+/* ── Description Tooltip (small only) ── */
 .tile-tooltip {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -126,16 +145,27 @@ function hideMenu() {
   justify-content: center;
   overflow: hidden;
   transition: transform 0.2s;
+  flex-shrink: 0;
 }
 
 .site-tile:hover .tile-icon {
   transform: scale(1.1);
 }
 
+.tile-icon-large {
+  width: 48px;
+  height: 48px;
+}
+
 .tile-icon img {
   width: 24px;
   height: 24px;
   object-fit: contain;
+}
+
+.tile-icon-large img {
+  width: 32px;
+  height: 32px;
 }
 
 .tile-placeholder {
@@ -153,10 +183,39 @@ function hideMenu() {
   color: #434655;
   text-align: center;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   width: 100%;
   line-height: 16px;
+  word-break: break-word;
+}
+
+.tile-large .tile-label {
+  text-align: left;
+  font-size: 14px;
+}
+
+/* ── Tile Body (large only) ── */
+.tile-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.tile-desc {
+  font-size: 12px;
+  color: #737687;
+  line-height: 16px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
 }
 
 /* ── Context Menu ── */

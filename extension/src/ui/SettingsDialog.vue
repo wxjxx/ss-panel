@@ -77,6 +77,10 @@
                 <option :value="undefined">自适应</option>
                 <option v-for="n in 14" :key="n" :value="n + 2">{{ n + 2 }}个</option>
               </select>
+              <select v-model="catFormTileSize">
+                <option value="small">小尺寸</option>
+                <option value="large">大尺寸</option>
+              </select>
               <button class="btn-primary" @click="saveCat">{{ editingCat.id ? '更新' : '创建' }}</button>
               <button class="btn-secondary" @click="editingCat = null">取消</button>
             </div>
@@ -243,6 +247,7 @@ function removeCustomEngine(key: string) {
 const editingCat = ref<Partial<Category> | null>(null);
 const catFormName = ref('');
 const catFormTileColumns = ref<number | undefined>(undefined);
+const catFormTileSize = ref<'small' | 'large'>('small');
 const dragIndex = ref<number | null>(null);
 const dragOverIndex = ref<number | null>(null);
 
@@ -250,19 +255,22 @@ function startEditCat(cat: Category) {
   editingCat.value = { ...cat };
   catFormName.value = cat.name;
   catFormTileColumns.value = cat.tileColumns;
+  catFormTileSize.value = cat.tileSize || 'small';
 }
 
 async function saveCat() {
   if (!catFormName.value.trim()) return;
   const name = catFormName.value.trim();
+  const tileSize = catFormTileSize.value === 'large' ? 'large' : undefined;
   if (editingCat.value?.id) {
-    await store.editCategory(editingCat.value.id, { name, tileColumns: catFormTileColumns.value });
+    await store.editCategory(editingCat.value.id, { name, tileColumns: catFormTileColumns.value, tileSize });
   } else {
-    await store.addCategory({ name, sortOrder: store.categories.length, tileColumns: catFormTileColumns.value });
+    await store.addCategory({ name, sortOrder: store.categories.length, tileColumns: catFormTileColumns.value, tileSize });
   }
   editingCat.value = null;
   catFormName.value = '';
   catFormTileColumns.value = undefined;
+  catFormTileSize.value = 'small';
 }
 
 async function onDeleteCat(id: string) {

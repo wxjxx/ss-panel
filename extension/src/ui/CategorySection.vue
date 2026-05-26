@@ -12,6 +12,7 @@
         v-for="item in items"
         :key="item.id"
         :item="item"
+        :tile-size="tileSize"
         @edit="(id: string) => $emit('edit', id)"
         @delete="(id: string) => $emit('delete', id)"
       />
@@ -30,14 +31,15 @@ const props = defineProps<{
   icon: string;
   color: string;
   tileColumns?: number | 'auto';
+  tileSize?: 'small' | 'large';
 }>();
 
 const tileGridStyle = computed(() => {
-  const cols = props.tileColumns;
-  if (!cols || cols === 'auto') {
-    return { gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))' };
+  if (props.tileSize === 'large') {
+    return { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' };
   }
-  return { gridTemplateColumns: `repeat(${cols}, 1fr)` };
+  // Small: fixed-width columns that don't stretch
+  return { gridTemplateColumns: 'repeat(auto-fill, 96px)' };
 });
 
 defineEmits<{
@@ -114,13 +116,7 @@ defineEmits<{
 
 .tile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: 0.5rem;
-}
-
-@media (max-width: 480px) {
-  .tile-grid {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  }
+  justify-content: center;
 }
 </style>

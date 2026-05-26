@@ -15,6 +15,7 @@ export interface Category {
   name: string;
   sortOrder: number;
   tileColumns?: number;
+  tileSize?: 'small' | 'large';
 }
 
 export interface Settings {
