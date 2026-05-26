@@ -175,13 +175,14 @@ async function batchFetch() {
       return;
     }
 
-    // Build domain → item IDs mapping
-    const domainItems = new Map<string, string[]>();
+    // Build (domain, port) → item IDs mapping
+    const domainItems = new Map<string, { hostname: string; port?: number; itemIds: string[] }>();
     for (const item of noIconItems) {
       try {
-        const hostname = new URL(item.url).hostname;
-        if (!domainItems.has(hostname)) domainItems.set(hostname, []);
-        domainItems.get(hostname)!.push(item.id);
+        const u = new URL(item.url);
+        const key = u.host; // hostname:port if non-default
+        if (!domainItems.has(key)) domainItems.set(key, { hostname: u.hostname, port: u.port ? parseInt(u.port) : undefined, itemIds: [] });
+        domainItems.get(key)!.itemIds.push(item.id);
       } catch { /* skip invalid URLs */ }
     }
 
@@ -197,15 +198,17 @@ async function batchFetch() {
     const token = store.auth.token;
     let updated = 0;
 
-    for (const [domain, itemIds] of domainItems) {
+    for (const [, info] of domainItems) {
+      const params = new URLSearchParams({ domain: info.hostname });
+      if (info.port) params.set('port', String(info.port));
       try {
-        const res = await fetch(`${base}/api/favicon?domain=${encodeURIComponent(domain)}`, {
+        const res = await fetch(`${base}/api/favicon?${params}`, {
           headers: { 'Authorization': `Bearer ${token}` },
         });
         if (res.ok) {
           const data = await res.json();
           if (data.icon) {
-            for (const itemId of itemIds) {
+            for (const itemId of info.itemIds) {
               await store.editItem(itemId, { icon: data.icon });
               updated++;
             }
@@ -234,6 +237,7 @@ onMounted(fetchIcons);
 .panel-desc { font-size: 12px; color: var(--text-hint); margin: 2px 0 0; }
 .header-actions { display: flex; gap: 8px; align-items: center; }
 .btn-primary {
+  margin: 0;
   padding: 8px 16px; border: none; border-radius: var(--radius-md);
   background: var(--accent); color: var(--text-inverse); font-size: 13px; cursor: pointer;
 }

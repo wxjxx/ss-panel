@@ -605,8 +605,11 @@ body.has-custom-bg::after {
   font-size: 16px;
 }
 
-.btn-primary {
+.empty-state .btn-primary {
   margin-top: 1rem;
+}
+
+.btn-primary {
   padding: 10px 24px;
   background: var(--accent-gradient);
   color: var(--text-inverse);

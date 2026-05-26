@@ -302,6 +302,8 @@ pub async fn reorder_categories(
 #[derive(Deserialize)]
 pub struct FaviconQuery {
     domain: String,
+    #[serde(default)]
+    port: Option<u16>,
 }
 
 pub async fn fetch_favicon(
@@ -315,10 +317,17 @@ pub async fn fetch_favicon(
         .build()
         .map_err(|e| AppError::Internal(format!("Failed to create HTTP client: {}", e)))?;
 
+    // Construct host:port for /favicon.ico fallback
+    let host_with_port = if let Some(port) = q.port {
+        format!("{}:{}", q.domain, port)
+    } else {
+        q.domain.clone()
+    };
+
     // Try Google s2/favicons first, fall back to site /favicon.ico
     let urls = [
         format!("https://www.google.com/s2/favicons?domain={}&sz=64", q.domain),
-        format!("https://{}/favicon.ico", q.domain),
+        format!("https://{}/favicon.ico", host_with_port),
     ];
 
     for url in &urls {
