@@ -304,6 +304,8 @@ pub struct FaviconQuery {
     domain: String,
     #[serde(default)]
     port: Option<u16>,
+    #[serde(default)]
+    scheme: Option<String>,
 }
 
 pub async fn fetch_favicon(
@@ -324,10 +326,18 @@ pub async fn fetch_favicon(
         q.domain.clone()
     };
 
-    // Try Google s2/favicons first, fall back to site /favicon.ico
+    let scheme = q.scheme.as_deref().unwrap_or("https");
+
+    // Try Google s2/favicons first, then site /favicon.ico over both schemes
     let urls = [
         format!("https://www.google.com/s2/favicons?domain={}&sz=64", q.domain),
-        format!("https://{}/favicon.ico", host_with_port),
+        format!("{}://{}/favicon.ico", scheme, host_with_port),
+        // Try the opposite scheme as a second fallback (for private HTTP services)
+        if scheme == "https" {
+            format!("http://{}/favicon.ico", host_with_port)
+        } else {
+            format!("https://{}/favicon.ico", host_with_port)
+        },
     ];
 
     for url in &urls {

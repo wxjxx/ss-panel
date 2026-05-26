@@ -175,13 +175,13 @@ async function batchFetch() {
       return;
     }
 
-    // Build (domain, port) → item IDs mapping
-    const domainItems = new Map<string, { hostname: string; port?: number; itemIds: string[] }>();
+    // Build (domain, port, scheme) → item IDs mapping
+    const domainItems = new Map<string, { hostname: string; port?: number; scheme: string; itemIds: string[] }>();
     for (const item of noIconItems) {
       try {
         const u = new URL(item.url);
-        const key = u.host; // hostname:port if non-default
-        if (!domainItems.has(key)) domainItems.set(key, { hostname: u.hostname, port: u.port ? parseInt(u.port) : undefined, itemIds: [] });
+        const key = `${u.protocol}//${u.host}`; // protocol + host:port
+        if (!domainItems.has(key)) domainItems.set(key, { hostname: u.hostname, port: u.port ? parseInt(u.port) : undefined, scheme: u.protocol.replace(':', ''), itemIds: [] });
         domainItems.get(key)!.itemIds.push(item.id);
       } catch { /* skip invalid URLs */ }
     }
@@ -199,7 +199,7 @@ async function batchFetch() {
     let updated = 0;
 
     for (const [, info] of domainItems) {
-      const params = new URLSearchParams({ domain: info.hostname });
+      const params = new URLSearchParams({ domain: info.hostname, scheme: info.scheme });
       if (info.port) params.set('port', String(info.port));
       try {
         const res = await fetch(`${base}/api/favicon?${params}`, {
