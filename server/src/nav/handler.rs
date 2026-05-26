@@ -311,6 +311,7 @@ pub async fn fetch_favicon(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let client = reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (compatible; SSPanel/1.0)")
+        .danger_accept_invalid_certs(true)
         .build()
         .map_err(|e| AppError::Internal(format!("Failed to create HTTP client: {}", e)))?;
 
@@ -418,11 +419,17 @@ pub async fn fetch_page_meta(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let client = reqwest::Client::builder()
         .user_agent("Mozilla/5.0 (compatible; SSPanel/1.0)")
+        .danger_accept_invalid_certs(true)
         .build()
         .map_err(|e| AppError::Internal(format!("Failed to create HTTP client: {}", e)))?;
 
     let parsed = url::Url::parse(&q.url).map_err(|_| AppError::Validation("Invalid URL".into()))?;
     let domain = parsed.host_str().unwrap_or(&q.url).to_string();
+    let host_with_port = if let Some(port) = parsed.port() {
+        format!("{}:{}", domain, port)
+    } else {
+        domain.clone()
+    };
 
     let mut title = String::new();
     let mut icon: Option<String> = None;
@@ -471,7 +478,7 @@ pub async fn fetch_page_meta(
     if icon.is_none() {
         let favicon_urls = [
             format!("https://www.google.com/s2/favicons?domain={}&sz=64", domain),
-            format!("https://{}/favicon.ico", domain),
+            format!("{}://{}/favicon.ico", parsed.scheme(), host_with_port),
         ];
 
         for fav_url in &favicon_urls {
