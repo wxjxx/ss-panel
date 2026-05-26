@@ -121,63 +121,113 @@ async function onSave() {
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* ── Design tokens (popup runs standalone, no access to newtab tokens) ── */
+:root {
+  --accent: #004ae0;
+  --accent-hover: #0036b3;
+  --accent-light: #e8f0fe;
+  --accent-gradient: linear-gradient(135deg, #004ae0, #2f65ff);
+  --text-primary: #1a1c1e;
+  --text-secondary: #5f6368;
+  --text-muted: #80868b;
+  --text-hint: #9aa0a6;
+  --text-inverse: #ffffff;
+  --surface-base: #ffffff;
+  --surface-subtle: #f8f9fa;
+  --surface-hover: #f1f3f4;
+  --surface-active: #e8eaed;
+  --surface-overlay: rgba(0, 0, 0, 0.04);
+  --border-default: #dadce0;
+  --border-subtle: #e8eaed;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --danger: #d93025;
+  --success-text: #1e8e3e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #6aa0ff;
+    --accent-hover: #8ab4ff;
+    --accent-light: rgba(106, 160, 255, 0.12);
+    --accent-gradient: linear-gradient(135deg, #4d8dff, #6aa0ff);
+    --text-primary: #e8eaed;
+    --text-secondary: #9aa0a6;
+    --text-muted: #80868b;
+    --text-hint: #5f6368;
+    --text-inverse: #ffffff;
+    --surface-base: #1e1e1e;
+    --surface-subtle: #1a1a1a;
+    --surface-hover: #2d2d2d;
+    --surface-active: #353535;
+    --surface-overlay: rgba(255, 255, 255, 0.04);
+    --border-default: #3c4043;
+    --border-subtle: #2d2d2d;
+    --danger: #f28b82;
+    --success-text: #81c995;
+  }
+}
+
 body {
-  width: 380px;
+  width: 300px;
   font-family: 'Hanken Grotesk', sans-serif;
   background: var(--surface-subtle);
   color: var(--text-primary);
 }
 
 .popup-header {
-  padding: 16px 20px;
+  padding: 10px 14px;
   background: var(--accent-gradient);
   color: var(--text-inverse);
 }
 
 .popup-header h1 {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .loading {
-  padding: 32px 20px;
+  padding: 28px 14px;
   text-align: center;
   color: var(--text-muted);
+  font-size: 13px;
 }
 
 .popup-form {
-  padding: 16px 20px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .form-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .form-row label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .form-row input,
 .form-row select {
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: 'Hanken Grotesk', sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-primary);
   background: var(--surface-base);
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.15s;
 }
 
 .form-row input:focus,
@@ -187,27 +237,28 @@ body {
 
 .form-row input[readonly] {
   background: var(--surface-active);
-  color: var(--text-muted);
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .icon-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .icon-preview {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 4px;
   flex-shrink: 0;
 }
 
 .icon-empty {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 4px;
-  background: var(--border-default);
+  background: var(--surface-active);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,38 +272,40 @@ body {
 }
 
 .form-actions {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .btn-save {
   width: 100%;
-  padding: 10px 0;
+  padding: 7px 0;
   background: var(--accent-gradient);
   color: var(--text-inverse);
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s, transform 0.1s;
 }
 
 .btn-save:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 74, 224, 0.3);
+  background: var(--accent-hover);
+}
+
+.btn-save:active {
+  transform: scale(0.98);
 }
 
 .btn-save:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
-  box-shadow: none;
 }
 
 .message {
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .message.ok { color: var(--success-text); }
