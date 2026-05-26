@@ -344,6 +344,73 @@ pub struct PageMetaQuery {
     url: String,
 }
 
+/// Extract attribute value from an HTML tag snippet. Handles double-quoted,
+/// single-quoted, and unquoted values.
+fn extract_attr(tag: &str, attr_name: &str) -> Option<String> {
+    let lower = tag.to_lowercase();
+    let patterns = [
+        format!("{}=\"", attr_name),
+        format!("{}='", attr_name),
+        format!("{}=", attr_name),
+    ];
+    for pat in &patterns {
+        if let Some(start) = lower.find(pat) {
+            let value_start = start + pat.len();
+            let rest = &lower[value_start..];
+            let end = if pat.ends_with('"') {
+                rest.find('"')
+            } else if pat.ends_with('\'') {
+                rest.find('\'')
+            } else {
+                rest.find(|c: char| c.is_whitespace() || c == '>')
+            };
+            if let Some(end) = end {
+                return Some(tag[value_start..value_start + end].to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Extract favicon URLs from page HTML by scanning for `<link>` tags with
+/// `rel="icon"`, `rel="shortcut icon"`, or `rel="apple-touch-icon"`.
+fn extract_icon_urls(html: &str, base_url: &url::Url) -> Vec<String> {
+    let lower = html.to_lowercase();
+    let mut urls = Vec::new();
+    let mut pos = 0usize;
+
+    while let Some(link_start) = lower[pos..].find("<link") {
+        let abs_start = pos + link_start;
+        let tag_end = lower[abs_start..]
+            .find('>')
+            .map(|i| abs_start + i)
+            .unwrap_or(lower.len());
+        let tag = &lower[abs_start..=tag_end];
+
+        let has_icon_rel = tag.contains("rel=\"icon\"")
+            || tag.contains("rel='icon'")
+            || tag.contains("rel=\"shortcut icon\"")
+            || tag.contains("rel='shortcut icon'")
+            || tag.contains("rel=\"apple-touch-icon\"")
+            || tag.contains("rel='apple-touch-icon'");
+
+        if has_icon_rel {
+            if let Some(href) = extract_attr(tag, "href") {
+                // Resolve relative URLs
+                if let Ok(full_url) = base_url.join(&href) {
+                    urls.push(full_url.to_string());
+                } else if href.starts_with("http") {
+                    urls.push(href);
+                }
+            }
+        }
+
+        pos = abs_start + 1;
+    }
+
+    urls
+}
+
 pub async fn fetch_page_meta(
     State(pool): State<PgPool>,
     Extension(auth): Extension<AuthUser>,
@@ -359,11 +426,13 @@ pub async fn fetch_page_meta(
 
     let mut title = String::new();
     let mut icon: Option<String> = None;
+    let mut html_icon_urls: Vec<String> = Vec::new();
 
-    // Fetch page HTML and extract <title>
+    // Fetch page HTML — extract title and icon links
     match client.get(&q.url).send().await {
         Ok(resp) if resp.status().is_success() => {
             if let Ok(html) = resp.text().await {
+                // Title
                 let lower = html.to_lowercase();
                 if let Some(start) = lower.find("<title") {
                     let after = &lower[start..];
@@ -374,19 +443,16 @@ pub async fn fetch_page_meta(
                         }
                     }
                 }
+                // Icon links from HTML
+                html_icon_urls = extract_icon_urls(&html, &parsed);
             }
         }
         _ => {}
     }
 
-    // Fetch favicon (same logic as fetch_favicon but without saving to disk)
-    let favicon_urls = [
-        format!("https://www.google.com/s2/favicons?domain={}&sz=64", domain),
-        format!("https://{}/favicon.ico", domain),
-    ];
-
-    for fav_url in &favicon_urls {
-        match client.get(fav_url).send().await {
+    // Try icon URLs from HTML <link> tags first
+    for icon_url in &html_icon_urls {
+        match client.get(icon_url).send().await {
             Ok(resp) if resp.status().is_success() => {
                 if let Ok(bytes) = resp.bytes().await {
                     if !bytes.is_empty() {
@@ -398,6 +464,30 @@ pub async fn fetch_page_meta(
                 }
             }
             _ => continue,
+        }
+    }
+
+    // Fallback: Google favicons service and /favicon.ico
+    if icon.is_none() {
+        let favicon_urls = [
+            format!("https://www.google.com/s2/favicons?domain={}&sz=64", domain),
+            format!("https://{}/favicon.ico", domain),
+        ];
+
+        for fav_url in &favicon_urls {
+            match client.get(fav_url).send().await {
+                Ok(resp) if resp.status().is_success() => {
+                    if let Ok(bytes) = resp.bytes().await {
+                        if !bytes.is_empty() {
+                            match save_favicon_to_disk(&pool, auth.user_id, &domain, &bytes).await {
+                                Ok(url_path) => { icon = Some(url_path); break; }
+                                Err(_) => continue,
+                            }
+                        }
+                    }
+                }
+                _ => continue,
+            }
         }
     }
 

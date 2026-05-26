@@ -164,17 +164,55 @@ async function fetchPageMeta() {
         if (data.icon) form.icon = data.icon;
       }
     } else {
-      // Local mode: fetch favicon only, use domain as title
+      // Local mode: try HTML icon links first, then Google favicons
       const domain = new URL(form.url).hostname;
-      const res = await fetch(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
-      if (res.ok) {
-        const blob = await res.blob();
-        const dataUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
-        if (dataUrl) form.icon = dataUrl;
+      let iconFound = false;
+
+      // Attempt 1: extract icon from page HTML <link> tags
+      try {
+        const pageRes = await fetch(form.url);
+        if (pageRes.ok) {
+          const html = await pageRes.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          const iconLinks = doc.querySelectorAll(
+            'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
+          );
+          for (const link of iconLinks) {
+            const href = link.getAttribute('href');
+            if (!href) continue;
+            try {
+              const iconUrl = new URL(href, form.url).href;
+              const iconRes = await fetch(iconUrl);
+              if (iconRes.ok) {
+                const blob = await iconRes.blob();
+                if (blob.size > 0) {
+                  form.icon = await new Promise<string>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result as string);
+                    reader.readAsDataURL(blob);
+                  });
+                  iconFound = true;
+                  break;
+                }
+              }
+            } catch { /* try next icon link */ }
+          }
+        }
+      } catch { /* CORS or network error, fall through to Google */ }
+
+      // Attempt 2: Google favicons service
+      if (!iconFound) {
+        const res = await fetch(`https://www.google.com/s2/favicons?domain=${domain}&sz=64`);
+        if (res.ok) {
+          const blob = await res.blob();
+          const dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.readAsDataURL(blob);
+          });
+          if (dataUrl) form.icon = dataUrl;
+        }
       }
       if (!form.title) form.title = domain.replace('www.', '');
     }
