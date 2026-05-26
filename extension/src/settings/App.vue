@@ -15,8 +15,36 @@
       <main class="settings-content">
         <div class="breadcrumb">设置 / {{ sectionTitle }}</div>
 
+        <!-- General -->
+        <section v-if="section === 'general'" class="content-panel">
+          <h2>通用设置</h2>
+          <div class="setting-group">
+            <label class="setting-label">导航页标题</label>
+            <input v-model="panelTitle" placeholder="SS Panel" @change="saveTitle" />
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">后端地址</label>
+            <input v-model="localBackendUrl" placeholder="http://localhost:3000" @change="saveBackend" />
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">数据源</label>
+            <select v-model="localDataSource" @change="saveBackend">
+              <option value="local">本地存储</option>
+              <option value="remote">远程服务器</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label class="setting-label">主题</label>
+            <select v-model="localTheme" @change="saveTheme">
+              <option value="auto">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </div>
+        </section>
+
         <!-- Categories -->
-        <section v-if="section === 'categories'" class="content-panel">
+        <section v-else-if="section === 'categories'" class="content-panel">
           <div class="panel-header">
             <div>
               <h2>分类管理</h2>
@@ -137,6 +165,35 @@ onMounted(() => {
   store.loadData();
   store.fetchMe();
 });
+
+// ── General ──
+const TITLE_KEY = 'ss-panel-title';
+const panelTitle = ref(localStorage.getItem(TITLE_KEY) || 'SS Panel');
+
+function saveTitle() {
+  localStorage.setItem(TITLE_KEY, panelTitle.value || 'SS Panel');
+  window.dispatchEvent(new StorageEvent('storage', { key: TITLE_KEY }));
+}
+
+const localBackendUrl = ref(store.settings.backendUrl);
+const localDataSource = ref(store.settings.dataSource);
+
+async function saveBackend() {
+  await store.updateSettings({ backendUrl: localBackendUrl.value, dataSource: localDataSource.value as 'local' | 'remote' });
+}
+
+// ── Theme ──
+const THEME_KEY = 'ss-panel-theme';
+const localTheme = ref(localStorage.getItem(THEME_KEY) || 'auto');
+
+function saveTheme() {
+  localStorage.setItem(THEME_KEY, localTheme.value);
+  const resolved = localTheme.value === 'auto'
+    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : localTheme.value;
+  document.documentElement.dataset.theme = resolved;
+  window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }));
+}
 
 // Search engine management
 interface SearchEngine {
@@ -260,32 +317,32 @@ async function doImport(e: Event) {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #f5f6fa;
+  background: var(--surface-shell);
 }
 .settings-topbar {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 24px;
-  background: white;
-  border-bottom: 1px solid #eee;
+  background: var(--surface-base);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.settings-logo { font-size: 18px; font-weight: 700; color: #1a73e8; cursor: pointer; }
+.settings-logo { font-size: 18px; font-weight: 700; color: var(--accent); cursor: pointer; }
 .settings-logo:hover { text-decoration: underline; }
-.settings-badge { font-size: 12px; color: #999; }
+.settings-badge { font-size: 12px; color: var(--text-hint); }
 .settings-topbar-right {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-muted);
 }
 .connection-dot {
   width: 8px; height: 8px;
-  border-radius: 50%; background: #2ecc71;
+  border-radius: 50%; background: var(--success);
 }
-.connection-dot.offline { background: #ccc; }
+.connection-dot.offline { background: var(--border-default); }
 .settings-body {
   display: flex;
   flex: 1;
@@ -296,12 +353,12 @@ async function doImport(e: Event) {
   padding: 24px;
   overflow-y: auto;
 }
-.breadcrumb { font-size: 12px; color: #999; margin-bottom: 16px; }
+.breadcrumb { font-size: 12px; color: var(--text-hint); margin-bottom: 16px; }
 .content-panel {
-  background: white;
-  border-radius: 10px;
+  background: var(--surface-base);
+  border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  box-shadow: var(--shadow-md);
 }
 .panel-header {
   display: flex;
@@ -310,46 +367,46 @@ async function doImport(e: Event) {
   margin-bottom: 16px;
 }
 .panel-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.panel-desc { font-size: 12px; color: #999; margin: 2px 0 0; }
+.panel-desc { font-size: 12px; color: var(--text-hint); margin: 2px 0 0; }
 .btn-primary {
-  padding: 8px 16px; border: none; border-radius: 8px;
-  background: #1a73e8; color: white; font-size: 13px; cursor: pointer;
+  padding: 8px 16px; border: none; border-radius: var(--radius-md);
+  background: var(--accent); color: var(--text-inverse); font-size: 13px; cursor: pointer;
 }
-.btn-primary:hover { background: #1557b0; }
+.btn-primary:hover { background: var(--accent-hover); }
 .btn-secondary {
-  padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px;
-  background: white; font-size: 13px; cursor: pointer;
+  padding: 8px 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  background: var(--surface-base); font-size: 13px; cursor: pointer;
 }
-.btn-link { background: none; border: none; color: #1a73e8; font-size: 13px; cursor: pointer; }
-.btn-link.danger { color: #e74c3c; }
+.btn-link { background: none; border: none; color: var(--accent); font-size: 13px; cursor: pointer; }
+.btn-link.danger { color: var(--danger); }
 .btn-row { display: flex; gap: 8px; }
 .import-label { display: inline-block; cursor: pointer; }
 .table-wrap {
-  border: 1px solid #e8eaed; border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
 }
 .table-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 10px 16px; border-bottom: 1px solid #eee; font-size: 14px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); font-size: 14px;
 }
 .table-row:last-child { border-bottom: none; }
 .row-actions { display: flex; gap: 12px; }
 .inline-form { margin-top: 12px; display: flex; gap: 8px; }
 .inline-form input {
-  flex: 1; padding: 8px 12px; border: 1px solid #ddd;
-  border-radius: 8px; font-size: 14px;
+  flex: 1; padding: 8px 12px; border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); font-size: 14px;
 }
 .setting-group { margin-bottom: 20px; }
-.setting-label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 8px; }
-.engine-list { border: 1px solid #e8eaed; border-radius: 8px; overflow: hidden; }
+.setting-label { display: block; font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px; }
+.engine-list { border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
 .engine-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 16px; border-bottom: 1px solid #eee; font-size: 14px; cursor: pointer;
+  padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; cursor: pointer;
 }
 .engine-row:last-child { border-bottom: none; }
-.engine-row:hover { background: #f8f9fa; }
-.engine-row.selected { background: #e8f0fe; }
+.engine-row:hover { background: var(--surface-subtle); }
+.engine-row.selected { background: var(--accent-light); }
 .engine-name { font-weight: 500; min-width: 100px; }
-.engine-url-hint { color: #999; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.default-tag { padding: 2px 8px; border-radius: 8px; background: #e6f4ea; color: #1e8e3e; font-size: 11px; flex-shrink: 0; }
-.form-hint { font-size: 12px; color: #999; margin-top: 4px; }
+.engine-url-hint { color: var(--text-hint); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.default-tag { padding: 2px 8px; border-radius: var(--radius-md); background: var(--success-bg); color: var(--success-text); font-size: 11px; flex-shrink: 0; }
+.form-hint { font-size: 12px; color: var(--text-hint); margin-top: 4px; }
 </style>

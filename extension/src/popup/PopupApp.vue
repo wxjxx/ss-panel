@@ -124,14 +124,14 @@ async function onSave() {
 body {
   width: 380px;
   font-family: 'Hanken Grotesk', sans-serif;
-  background: #f9f9fc;
-  color: #1a1c1e;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
 }
 
 .popup-header {
   padding: 16px 20px;
-  background: linear-gradient(135deg, #004ae0, #2f65ff);
-  color: white;
+  background: var(--accent-gradient);
+  color: var(--text-inverse);
 }
 
 .popup-header h1 {
@@ -143,7 +143,7 @@ body {
 .loading {
   padding: 32px 20px;
   text-align: center;
-  color: #737687;
+  color: var(--text-muted);
 }
 
 .popup-form {
@@ -162,7 +162,7 @@ body {
 .form-row label {
   font-size: 12px;
   font-weight: 600;
-  color: #737687;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -170,24 +170,24 @@ body {
 .form-row input,
 .form-row select {
   padding: 8px 12px;
-  border: 1px solid #e2e2e5;
-  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
   font-family: 'Hanken Grotesk', sans-serif;
   font-size: 14px;
-  color: #1a1c1e;
-  background: white;
+  color: var(--text-primary);
+  background: var(--surface-base);
   outline: none;
   transition: border-color 0.2s;
 }
 
 .form-row input:focus,
 .form-row select:focus {
-  border-color: #004ae0;
+  border-color: var(--accent);
 }
 
 .form-row input[readonly] {
-  background: #f0f0f3;
-  color: #737687;
+  background: var(--surface-active);
+  color: var(--text-muted);
 }
 
 .icon-row {
@@ -207,12 +207,12 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 4px;
-  background: #e2e2e5;
+  background: var(--border-default);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 10px;
-  color: #999;
+  color: var(--text-hint);
   flex-shrink: 0;
 }
 
@@ -227,10 +227,10 @@ body {
 .btn-save {
   width: 100%;
   padding: 10px 0;
-  background: linear-gradient(135deg, #004ae0, #2f65ff);
-  color: white;
+  background: var(--accent-gradient);
+  color: var(--text-inverse);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 14px;
   font-weight: 600;
@@ -255,6 +255,6 @@ body {
   font-size: 13px;
 }
 
-.message.ok { color: #16a34a; }
-.message.err { color: #dc2626; }
+.message.ok { color: var(--success-text); }
+.message.err { color: var(--danger); }
 </style>

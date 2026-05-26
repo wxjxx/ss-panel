@@ -101,79 +101,166 @@ async function onLogin() {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: #f0f2f5;
+  background: var(--surface-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
+
 .login-card {
-  background: white;
-  border-radius: 16px;
-  padding: 36px 32px;
-  width: 380px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  position: relative;
+  background: var(--glass-bg-stronger);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-xl);
+  padding: 40px 36px;
+  width: 400px;
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 1px 0 rgba(255,255,255,0.1);
 }
+
+/* Card highlight — top edge light refraction */
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 16px; right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  border-radius: 1px;
+}
+
 .login-logo {
   text-align: center;
-  font-size: 28px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 30px;
   font-weight: 700;
-  color: #1a73e8;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.01em;
 }
+
 .login-subtitle {
   text-align: center;
   font-size: 13px;
-  color: #999;
-  margin-bottom: 24px;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  margin-top: 4px;
 }
+
 .login-field {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
+
 .login-field label {
   display: block;
-  font-size: 13px;
-  color: #666;
-  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
 .login-field input {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   font-size: 14px;
+  color: var(--text-primary);
   box-sizing: border-box;
   outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
+
 .login-field input:focus {
-  border-color: #1a73e8;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
 }
+
+.login-field input::placeholder {
+  color: var(--text-hint);
+}
+
 .captcha-row {
   display: flex;
   gap: 10px;
   align-items: center;
 }
+
 .captcha-row input {
   flex: 1;
 }
+
 .captcha-img {
   width: 100px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  border: 1px solid #ddd;
+  border: 1px solid var(--glass-border-strong);
+  transition: border-color 0.2s;
 }
+
+.captcha-img:hover {
+  border-color: var(--accent);
+}
+
 .login-error {
   font-size: 13px;
-  color: #e74c3c;
-  margin-bottom: 12px;
+  color: var(--danger);
+  margin-bottom: 14px;
   text-align: center;
+  padding: 8px 12px;
+  background: var(--danger-bg);
+  border-radius: var(--radius-md);
 }
+
 .login-btn {
   width: 100%;
   padding: 12px;
   border: none;
-  border-radius: 10px;
-  background: #1a73e8;
-  color: white;
+  border-radius: var(--radius-lg);
+  background: var(--accent-gradient);
+  color: var(--text-inverse);
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 4px;
 }
-.login-btn:hover { background: #1557b0; }
-.login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.login-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0, 74, 224, 0.3);
+}
+
+.login-btn:active {
+  transform: translateY(0);
+}
+
+.login-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .login-overlay {
+    background: var(--surface-subtle);
+    backdrop-filter: none;
+  }
+  .login-card {
+    background: var(--surface-base);
+    backdrop-filter: none;
+  }
+  .login-field input {
+    background: var(--surface-base);
+    border-color: var(--border-default);
+  }
+}
 </style>

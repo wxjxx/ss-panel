@@ -138,20 +138,20 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
   z-index: 10;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--glass-bg-strong);
   backdrop-filter: blur(32px);
   -webkit-backdrop-filter: blur(32px);
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   padding: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-search);
   transition: all 0.3s;
 }
 
 .search-pill.focused {
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
-  border-color: rgba(255, 255, 255, 0.6);
+  background: var(--glass-bg-stronger);
+  box-shadow: var(--shadow-search-focus);
+  border-color: var(--glass-border-strong);
 }
 
 /* ── Engine Button ── */
@@ -164,15 +164,19 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
   border: none;
   background: transparent;
   cursor: pointer;
-  color: #434655;
+  color: var(--text-secondary);
   font-family: 'Hanken Grotesk', sans-serif;
   font-size: 14px;
   flex-shrink: 0;
-  transition: background 0.2s;
+  transition: background 0.2s, transform 0.15s;
 }
 
 .engine-btn:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--glass-bg-hover);
+}
+
+.engine-btn:active {
+  transform: scale(0.96);
 }
 
 .engine-icon {
@@ -191,7 +195,7 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
 
 .engine-icon-placeholder .material-symbols-outlined {
   font-size: 18px;
-  color: #737687;
+  color: var(--text-muted);
 }
 
 .engine-name {
@@ -200,14 +204,14 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
 
 .engine-arrow {
   font-size: 16px !important;
-  color: #999;
+  color: var(--text-hint);
 }
 
 /* ── Divider ── */
 .divider {
   width: 1px;
   height: 24px;
-  background: rgba(195, 197, 216, 0.3);
+  background: var(--border-default);
   margin: 0 0.5rem;
   flex-shrink: 0;
 }
@@ -220,13 +224,13 @@ input {
   outline: none;
   font-family: 'Hanken Grotesk', sans-serif;
   font-size: 16px;
-  color: #1a1c1e;
+  color: var(--text-primary);
   min-width: 0;
   padding: 0 0.25rem;
 }
 
 input::placeholder {
-  color: #737687;
+  color: var(--text-muted);
 }
 
 /* ── Trailing ── */
@@ -243,12 +247,12 @@ input::placeholder {
   align-items: center;
   gap: 2px;
   padding: 2px 8px;
-  background: rgba(226, 226, 229, 0.5);
+  background: var(--surface-hover);
   border-radius: 4px;
-  border: 1px solid rgba(195, 197, 216, 0.3);
+  border: 1px solid var(--border-default);
   font-family: 'Hanken Grotesk', sans-serif;
   font-size: 12px;
-  color: #737687;
+  color: var(--text-muted);
 }
 
 .shortcut-hint kbd {
@@ -265,18 +269,22 @@ input::placeholder {
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: #004ae0;
-  color: white;
+  background: var(--accent);
+  color: var(--text-inverse);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-md);
   transition: transform 0.2s;
 }
 
 .search-btn:hover {
   transform: scale(1.05);
+}
+
+.search-btn:active {
+  transform: scale(0.95);
 }
 
 .search-btn .material-symbols-outlined {
@@ -288,13 +296,13 @@ input::placeholder {
   position: absolute;
   top: calc(100% + 8px);
   left: 8px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+  background: var(--surface-base);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-search);
   min-width: 180px;
   z-index: 60;
   padding: 6px 0;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--border-subtle);
 }
 
 .engine-option {
@@ -304,7 +312,7 @@ input::placeholder {
   padding: 10px 16px;
   font-size: 14px;
   font-family: 'Hanken Grotesk', sans-serif;
-  color: #333;
+  color: var(--text-primary);
   cursor: pointer;
   transition: background 0.1s;
   gap: 8px;
@@ -328,7 +336,7 @@ input::placeholder {
 
 .engine-option-icon-placeholder .material-symbols-outlined {
   font-size: 14px;
-  color: #999;
+  color: var(--text-hint);
 }
 
 .engine-option-name {
@@ -336,16 +344,16 @@ input::placeholder {
 }
 
 .engine-option:hover {
-  background: #f5f5f5;
+  background: var(--surface-hover);
 }
 
 .engine-option.active {
-  color: #004ae0;
+  color: var(--accent);
   font-weight: 500;
 }
 
 .engine-option .check {
   font-size: 18px;
-  color: #004ae0;
+  color: var(--accent);
 }
 </style>

@@ -344,25 +344,25 @@ async function downloadBing(img: BingImage) {
 </script>
 
 <style scoped>
-.content-panel { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.content-panel { background: var(--surface-base); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-md); }
 .panel-header {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 12px;
 }
 .panel-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.panel-desc { font-size: 12px; color: #999; margin: 2px 0 0; }
+.panel-desc { font-size: 12px; color: var(--text-hint); margin: 2px 0 0; }
 .setting-group { margin-bottom: 20px; }
-.setting-label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 8px; }
+.setting-label { display: block; font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px; }
 .section-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .section-row .setting-label { margin-bottom: 0; }
-.divider { border-top: 1px solid #eee; margin: 20px 0; }
+.divider { border-top: 1px solid var(--border-subtle); margin: 20px 0; }
 
 .type-tabs { display: flex; gap: 8px; }
 .type-tab {
-  padding: 6px 16px; border: 1px solid #ddd; border-radius: 8px;
-  background: white; font-size: 13px; cursor: pointer;
+  padding: 6px 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  background: var(--surface-base); font-size: 13px; cursor: pointer;
 }
-.type-tab.active { border-color: #1a73e8; color: #1a73e8; background: #e8f0fe; }
+.type-tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
 
 .bg-gallery {
   display: grid;
@@ -372,7 +372,7 @@ async function downloadBing(img: BingImage) {
 .bg-item {
   position: relative;
   height: 100px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background-size: cover;
   background-position: center;
   cursor: pointer;
@@ -380,12 +380,12 @@ async function downloadBing(img: BingImage) {
   transition: border-color 0.2s;
   overflow: hidden;
 }
-.bg-item:hover { border-color: #1a73e8; }
-.bg-item.active { border-color: #1a73e8; }
+.bg-item:hover { border-color: var(--accent); }
+.bg-item.active { border-color: var(--accent); }
 .bg-active-tag {
   position: absolute; top: 4px; left: 6px;
-  padding: 2px 8px; border-radius: 6px;
-  background: #1a73e8; color: white; font-size: 10px;
+  padding: 2px 8px; border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--text-inverse); font-size: 10px;
 }
 .bg-delete-btn {
   position: absolute; top: 4px; right: 4px;
@@ -415,37 +415,37 @@ async function downloadBing(img: BingImage) {
   display: flex; align-items: center; justify-content: center;
   position: relative; cursor: pointer; border: 2px solid transparent;
 }
-.preset-item.selected { border-color: #1a73e8; }
+.preset-item.selected { border-color: var(--accent); }
 .preset-name { color: white; font-size: 12px; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
 .preset-check { position: absolute; top: 4px; right: 6px; color: white; font-size: 14px; }
 
-.btn-link { background: none; border: none; color: #1a73e8; font-size: 13px; cursor: pointer; margin-top: 8px; }
+.btn-link { background: none; border: none; color: var(--accent); font-size: 13px; cursor: pointer; margin-top: 8px; }
 .btn-primary {
   padding: 8px 16px; border: none; border-radius: 8px;
-  background: #1a73e8; color: white; font-size: 13px; cursor: pointer;
+  background: var(--accent); color: var(--text-inverse); font-size: 13px; cursor: pointer;
 }
-.btn-primary:hover { background: #1557b0; }
+.btn-primary:hover { background: var(--accent-hover); }
 .upload-label { display: inline-block; cursor: pointer; }
-.empty-hint { padding: 24px; color: #999; font-size: 13px; text-align: center; }
+.empty-hint { padding: 24px; color: var(--text-hint); font-size: 13px; text-align: center; }
 .toggle-row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .toggle-switch { position: relative; width: 44px; height: 24px; display: inline-block; }
 .toggle-switch input { opacity: 0; width: 0; height: 0; }
 .toggle-slider {
-  position: absolute; inset: 0; background: #ccc; border-radius: 12px; cursor: pointer; transition: 0.2s;
+  position: absolute; inset: 0; background: var(--border-default); border-radius: 12px; cursor: pointer; transition: 0.2s;
 }
 .toggle-slider::before {
   content: ''; position: absolute; height: 18px; width: 18px;
   left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s;
 }
-.toggle-switch input:checked + .toggle-slider { background: #1a73e8; }
+.toggle-switch input:checked + .toggle-slider { background: var(--accent); }
 .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
 .slider-row { display: flex; align-items: center; gap: 12px; }
 .slider-row input[type="range"] { flex: 1; }
-.slider-value { font-size: 13px; color: #666; min-width: 40px; }
+.slider-value { font-size: 13px; color: var(--text-muted); min-width: 40px; }
 .btn-save {
   padding: 10px 32px; border: none; border-radius: 10px;
-  background: #1a73e8; color: white; font-size: 15px; cursor: pointer;
+  background: var(--accent); color: var(--text-inverse); font-size: 15px; cursor: pointer;
 }
-.btn-save:hover { background: #1557b0; }
-.saved-hint { margin-left: 12px; font-size: 13px; color: #1e8e3e; }
+.btn-save:hover { background: var(--accent-hover); }
+.saved-hint { margin-left: 12px; font-size: 13px; color: var(--success-text); }
 </style>

@@ -51,19 +51,32 @@ defineEmits<{
 
 <style scoped>
 .glass-card {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--glass-bg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
   padding: 1.25rem;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
   transition: all 0.3s;
+  animation: card-reveal 0.4s ease both;
+}
+
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .glass-card:hover {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.34);
+  box-shadow: var(--shadow-card);
+  background: var(--glass-bg-hover);
+  transform: translateY(-1px);
 }
 
 .card-header {
@@ -72,7 +85,7 @@ defineEmits<{
   gap: 8px;
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid var(--glass-border);
 }
 
 .card-icon {
@@ -89,7 +102,7 @@ defineEmits<{
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 20px;
   font-weight: 600;
-  color: #1a1c1e;
+  color: var(--text-primary);
   line-height: 28px;
 }
 
@@ -98,20 +111,24 @@ defineEmits<{
   width: 28px; height: 28px;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
-  color: #434655;
+  background: var(--glass-bg);
+  color: var(--text-secondary);
   font-size: 18px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: all 0.2s, transform 0.15s;
   line-height: 1;
 }
 
 .add-btn:hover {
-  background: rgba(255, 255, 255, 0.55);
-  color: #1a1c1e;
+  background: var(--glass-bg-hover);
+  color: var(--text-primary);
+}
+
+.add-btn:active {
+  transform: scale(0.9);
 }
 
 .tile-grid {

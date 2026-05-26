@@ -277,82 +277,157 @@ function onSave() {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--surface-overlay);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
 }
+
 .dialog {
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  width: 460px;
+  position: relative;
+  background: var(--glass-bg-stronger);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-xl);
+  padding: 28px 28px 24px;
+  width: 480px;
   max-width: 90vw;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 1px 0 rgba(255,255,255,0.08);
 }
-h3 { margin: 0 0 16px; font-size: 18px; }
-.dialog-field { margin-bottom: 12px; }
+
+.dialog::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 20px; right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+  border-radius: 1px;
+}
+
+h3 { margin: 0 0 20px; font-size: 18px; font-weight: 600; color: var(--text-primary); }
+
+.dialog-field { margin-bottom: 14px; }
+
 .dialog-field label {
   display: block;
-  font-size: 13px;
-  color: #666;
-  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
 .dialog-field input,
 .dialog-field textarea,
 .dialog-field select {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
   font-size: 14px;
+  color: var(--text-primary);
   box-sizing: border-box;
   font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
+
+.dialog-field input:focus,
+.dialog-field textarea:focus,
+.dialog-field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.dialog-field input::placeholder,
+.dialog-field textarea::placeholder {
+  color: var(--text-hint);
+}
+
 .dialog-field textarea { resize: vertical; }
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 20px;
 }
+
 .btn-cancel {
-  padding: 8px 16px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: white;
+  padding: 9px 20px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  color: var(--text-secondary);
   cursor: pointer;
   font-size: 14px;
+  transition: all 0.2s, transform 0.15s;
 }
+
+.btn-cancel:hover {
+  background: var(--glass-bg-hover);
+  color: var(--text-primary);
+}
+
+.btn-cancel:active {
+  transform: scale(0.97);
+}
+
 .btn-save {
-  padding: 8px 16px;
+  padding: 9px 24px;
   border: none;
-  border-radius: 8px;
-  background: #1a73e8;
-  color: white;
+  border-radius: var(--radius-lg);
+  background: var(--accent-gradient);
+  color: var(--text-inverse);
   cursor: pointer;
   font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
 }
-.btn-save:hover { background: #1557b0; }
+
+.btn-save:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0, 74, 224, 0.3);
+}
+
+.btn-save:active { transform: translateY(0); }
 
 /* ── URL Row ── */
 .url-row { display: flex; gap: 8px; }
 .url-row input { flex: 1; }
+
 .btn-fetch {
-  padding: 8px 14px;
-  border: 1px solid #1a73e8;
-  border-radius: 8px;
-  background: white;
-  color: #1a73e8;
+  padding: 9px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--accent);
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: all 0.2s, transform 0.15s;
 }
-.btn-fetch:hover { background: #e8f0fe; }
+
+.btn-fetch:hover {
+  background: var(--accent-light);
+}
+
+.btn-fetch:active {
+  transform: scale(0.96);
+}
+
 .btn-fetch:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── Icon ── */
@@ -360,30 +435,35 @@ h3 { margin: 0 0 16px; font-size: 18px; }
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
+
 .icon-preview {
   width: 48px; height: 48px;
-  border-radius: 10px;
-  background: #f0f0f0;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   flex-shrink: 0;
 }
+
 .icon-preview img {
   width: 32px; height: 32px;
   object-fit: contain;
 }
+
 .icon-placeholder {
   font-size: 20px;
   font-weight: 600;
-  color: #ccc;
+  color: var(--text-hint);
 }
+
 .icon-preview-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-hint);
 }
 
 /* ── Icon Tabs ── */
@@ -391,33 +471,37 @@ h3 { margin: 0 0 16px; font-size: 18px; }
   display: flex;
   gap: 0;
   margin-bottom: 8px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
+
 .icon-tabs button {
   flex: 1;
-  padding: 6px 0;
+  padding: 7px 0;
   border: none;
-  background: #f5f5f5;
+  background: var(--glass-bg);
   font-size: 12px;
   cursor: pointer;
-  color: #666;
+  color: var(--text-muted);
   transition: all 0.15s;
 }
+
 .icon-tabs button.active {
-  background: #1a73e8;
-  color: white;
+  background: var(--accent);
+  color: var(--text-inverse);
 }
+
 .icon-tab-content {
-  padding: 8px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  background: #fafafa;
+  padding: 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
 }
+
 .tab-hint {
   font-size: 12px;
-  color: #999;
+  color: var(--text-hint);
   margin: 0 0 8px;
 }
 
@@ -427,16 +511,18 @@ h3 { margin: 0 0 16px; font-size: 18px; }
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px dashed #1a73e8;
-  border-radius: 8px;
-  color: #1a73e8;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-md);
+  color: var(--accent);
   font-size: 13px;
   cursor: pointer;
+  transition: background 0.2s;
 }
-.upload-btn:hover { background: #e8f0fe; }
+
+.upload-btn:hover { background: var(--accent-light); }
 .upload-btn .material-symbols-outlined { font-size: 18px; }
-.upload-status { font-size: 12px; margin-left: 8px; color: #999; }
-.upload-status.ok { color: #2ecc71; }
+.upload-status { font-size: 12px; margin-left: 8px; color: var(--text-hint); }
+.upload-status.ok { color: var(--success); }
 
 /* ── Icon Grid ── */
 .icon-grid {
@@ -446,22 +532,50 @@ h3 { margin: 0 0 16px; font-size: 18px; }
   max-height: 160px;
   overflow-y: auto;
 }
+
 .icon-grid-item {
   width: 44px; height: 44px;
-  border-radius: 8px;
-  background: #f0f0f0;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border: 2px solid transparent;
   overflow: hidden;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, background 0.15s;
 }
-.icon-grid-item:hover { background: #e8e8e8; }
-.icon-grid-item.selected { border-color: #1a73e8; }
+
+.icon-grid-item:hover {
+  background: var(--glass-bg-hover);
+}
+
+.icon-grid-item.selected {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
 .icon-grid-item img {
   width: 24px; height: 24px;
   object-fit: contain;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dialog-overlay { backdrop-filter: none; }
+  .dialog {
+    background: var(--surface-base);
+    backdrop-filter: none;
+    border-color: var(--border-subtle);
+  }
+  .dialog-field input,
+  .dialog-field textarea,
+  .dialog-field select {
+    background: var(--surface-base);
+    border-color: var(--border-default);
+  }
+  .icon-tabs button { background: var(--surface-hover); }
+  .icon-tab-content { background: var(--surface-subtle); border-color: var(--border-subtle); }
+  .icon-grid-item { background: var(--surface-active); }
+  .icon-preview { background: var(--surface-active); }
 }
 </style>

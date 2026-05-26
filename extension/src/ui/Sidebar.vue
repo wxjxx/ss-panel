@@ -81,8 +81,8 @@ function onLogout() {
 <style scoped>
 .sidebar {
   width: 200px;
-  background: white;
-  border-right: 1px solid #eee;
+  background: var(--surface-base);
+  border-right: 1px solid var(--border-subtle);
   padding: 16px 0;
   flex-shrink: 0;
   position: relative;
@@ -92,21 +92,21 @@ function onLogout() {
 .sidebar-toggle {
   position: absolute;
   top: 8px; right: 8px;
-  font-size: 12px; cursor: pointer; color: #999; padding: 4px;
+  font-size: 12px; cursor: pointer; color: var(--text-hint); padding: 4px;
 }
 .menu-group-label {
   padding: 12px 20px 4px;
-  font-size: 11px; color: #999;
+  font-size: 11px; color: var(--text-hint);
   text-transform: uppercase; letter-spacing: 0.5px;
 }
 .menu-item {
-  padding: 10px 20px; font-size: 14px; color: #555;
+  padding: 10px 20px; font-size: 14px; color: var(--text-secondary);
   cursor: pointer; display: flex; align-items: center; gap: 8px;
 }
-.menu-item:hover { background: #f5f5f5; }
-.menu-item.active { color: #1a73e8; background: #e8f0fe; font-weight: 500; }
+.menu-item:hover { background: var(--surface-hover); }
+.menu-item.active { color: var(--accent); background: var(--accent-light); font-weight: 500; }
 .menu-icon { font-size: 16px; }
-.logout-item { color: #e74c3c; }
+.logout-item { color: var(--danger); }
 .sidebar-icons {
   display: flex; flex-direction: column; align-items: center;
   gap: 16px; padding-top: 24px;

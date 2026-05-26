@@ -228,39 +228,39 @@ onMounted(fetchIcons);
 </script>
 
 <style scoped>
-.content-panel { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.content-panel { background: var(--surface-base); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-md); }
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .panel-header h2 { font-size: 16px; font-weight: 600; margin: 0; }
-.panel-desc { font-size: 12px; color: #999; margin: 2px 0 0; }
+.panel-desc { font-size: 12px; color: var(--text-hint); margin: 2px 0 0; }
 .header-actions { display: flex; gap: 8px; align-items: center; }
 .btn-primary {
-  padding: 8px 16px; border: none; border-radius: 8px;
-  background: #1a73e8; color: white; font-size: 13px; cursor: pointer;
+  padding: 8px 16px; border: none; border-radius: var(--radius-md);
+  background: var(--accent); color: var(--text-inverse); font-size: 13px; cursor: pointer;
 }
 .btn-secondary {
-  padding: 8px 16px; border: 1px solid #ddd; border-radius: 8px;
-  background: white; color: #333; font-size: 13px; cursor: pointer;
+  padding: 8px 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  background: var(--surface-base); color: var(--text-primary); font-size: 13px; cursor: pointer;
 }
 .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-secondary:hover:not(:disabled) { background: #f0f0f0; }
+.btn-secondary:hover:not(:disabled) { background: var(--surface-active); }
 .batch-result {
-  padding: 8px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
+  padding: 8px 14px; border-radius: var(--radius-md); font-size: 13px; margin-bottom: 12px;
 }
-.batch-result.info { background: #e8f0fe; color: #1a73e8; }
-.batch-result.success { background: #e6f4ea; color: #1e8e3e; }
+.batch-result.info { background: var(--accent-light); color: var(--accent); }
+.batch-result.success { background: var(--success-bg); color: var(--success-text); }
 .batch-result.warn { background: #fef7e0; color: #f9ab00; }
-.batch-result.error { background: #fce8e6; color: #e74c3c; }
+.batch-result.error { background: var(--danger-bg); color: var(--danger); }
 .upload-label { display: inline-flex; align-items: center; cursor: pointer; }
-.empty-hint { text-align: center; color: #999; padding: 32px 0; font-size: 14px; }
-.error-hint { text-align: center; color: #e74c3c; padding: 32px 0; font-size: 14px; }
+.empty-hint { text-align: center; color: var(--text-hint); padding: 32px 0; font-size: 14px; }
+.error-hint { text-align: center; color: var(--danger); padding: 32px 0; font-size: 14px; }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
 .icon-card {
-  border: 1px solid #eee; border-radius: 10px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
   padding: 12px; text-align: center;
 }
 .icon-thumb { width: 40px; height: 40px; object-fit: contain; margin-bottom: 6px; }
 .icon-meta { font-size: 11px; }
-.icon-domain { color: #999; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-domain { color: var(--text-hint); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-link { background: none; border: none; padding: 2px 0; cursor: pointer; font-size: 11px; }
-.btn-link.danger { color: #e74c3c; }
+.btn-link.danger { color: var(--danger); }
 </style>

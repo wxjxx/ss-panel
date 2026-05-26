@@ -86,12 +86,18 @@ function hideMenu() {
   padding: 10px 6px;
   border-radius: 12px;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.2s ease, box-shadow 0.2s ease;
   width: 96px;
 }
 
 .site-tile:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--glass-bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.site-tile:active {
+  transform: translateY(0) scale(0.96);
 }
 
 .site-tile:hover .tile-tooltip {
@@ -106,10 +112,17 @@ function hideMenu() {
   width: 100%;
   padding: 12px;
   gap: 12px;
+  transition: background 0.15s, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .site-tile.tile-large:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--glass-bg-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.site-tile.tile-large:active {
+  transform: translateY(0) scale(0.98);
 }
 
 /* ── Description Tooltip (small only) ── */
@@ -139,17 +152,13 @@ function hideMenu() {
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--surface-hover);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   transition: transform 0.2s;
   flex-shrink: 0;
-}
-
-.site-tile:hover .tile-icon {
-  transform: scale(1.1);
 }
 
 .tile-icon-large {
@@ -172,7 +181,7 @@ function hideMenu() {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 18px;
   font-weight: 700;
-  color: #737687;
+  color: var(--text-muted);
 }
 
 .tile-label {
@@ -180,7 +189,7 @@ function hideMenu() {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.05em;
-  color: #434655;
+  color: var(--text-secondary);
   text-align: center;
   overflow: hidden;
   display: -webkit-box;
@@ -209,7 +218,7 @@ function hideMenu() {
 
 .tile-desc {
   font-size: 12px;
-  color: #737687;
+  color: var(--text-muted);
   line-height: 16px;
   overflow: hidden;
   display: -webkit-box;
@@ -223,9 +232,9 @@ function hideMenu() {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  background: var(--surface-base);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog);
   padding: 4px 0;
   z-index: 20;
 }
@@ -240,11 +249,11 @@ function hideMenu() {
   font-size: 13px;
   font-family: 'Hanken Grotesk', sans-serif;
   text-align: left;
-  color: #333;
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
 .context-menu button:hover {
-  background: #f5f5f5;
+  background: var(--surface-hover);
 }
 </style>
