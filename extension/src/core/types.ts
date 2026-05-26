@@ -22,6 +22,7 @@ export interface Settings {
   backendUrl: string;
   token: string;
   dataSource: 'local' | 'remote';
+  openInNewTab?: boolean;
 }
 
 export interface DataSourceCapabilities {

@@ -49,6 +49,13 @@
                 <option value="dark">深色</option>
               </select>
             </div>
+            <div class="setting-group">
+              <label class="setting-label">书签打开方式</label>
+              <select v-model="localOpenInNewTab" @change="saveOpenInNewTab">
+                <option :value="false">当前页面打开</option>
+                <option :value="true">新标签页打开</option>
+              </select>
+            </div>
           </section>
 
           <!-- Categories -->
@@ -200,6 +207,14 @@ function saveTheme() {
     : localTheme.value;
   document.documentElement.dataset.theme = resolved;
   window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY }));
+}
+
+// ── Open In New Tab ──
+const localOpenInNewTab = ref(store.settings.openInNewTab ?? false);
+
+function saveOpenInNewTab() {
+  store.settings.openInNewTab = localOpenInNewTab.value;
+  localStorage.setItem('ss-panel-settings', JSON.stringify(store.settings));
 }
 
 // ── Search Engine ──

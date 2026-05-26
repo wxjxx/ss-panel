@@ -49,7 +49,11 @@ const iconSrc = computed(() => {
 });
 
 function openUrl() {
-  window.location.href = props.item.url;
+  if (store.settings.openInNewTab) {
+    window.open(props.item.url, '_blank');
+  } else {
+    window.location.href = props.item.url;
+  }
 }
 
 function showMenu() {
