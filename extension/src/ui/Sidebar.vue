@@ -29,6 +29,14 @@
       </div>
 
       <div class="menu-group-label">账户</div>
+      <div
+        class="menu-item"
+        :class="{ active: activeKey === 'account' }"
+        @click="$emit('select', 'account')"
+      >
+        <span class="menu-icon">🔑</span>
+        <span>修改密码</span>
+      </div>
       <div class="menu-item logout-item" @click="onLogout">
         <span class="menu-icon">🚪</span>
         <span>退出登录</span>
@@ -43,6 +51,9 @@
       <span v-if="isAdmin" title="用户管理" class="sidebar-icon"
         :class="{ active: activeKey === 'users' }"
         @click="$emit('select', 'users')">👥</span>
+      <span title="修改密码" class="sidebar-icon"
+        :class="{ active: activeKey === 'account' }"
+        @click="$emit('select', 'account')">🔑</span>
       <span title="退出登录" class="sidebar-icon" @click="onLogout">🚪</span>
     </div>
   </aside>

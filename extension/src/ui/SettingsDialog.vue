@@ -56,12 +56,25 @@
                 <option :value="true">新标签页打开</option>
               </select>
             </div>
-            <div v-if="store.settings.dataSource === 'remote' && store.isLoggedIn" class="setting-group">
-              <label class="setting-label">修改密码</label>
-              <input v-model="pwOld" type="password" placeholder="原密码" />
-              <input v-model="pwNew" type="password" placeholder="新密码（至少6位）" style="margin-top: 8px" />
-              <input v-model="pwConfirm" type="password" placeholder="确认新密码" style="margin-top: 8px" />
-              <button class="btn-primary" :disabled="pwSaving" @click="onChangePassword" style="margin-top: 8px">
+          </section>
+
+          <!-- Account -->
+          <section v-if="section === 'account'" class="content-panel">
+            <h2>修改密码</h2>
+            <div class="setting-group">
+              <label class="setting-label">原密码</label>
+              <input v-model="pwOld" type="password" placeholder="请输入原密码" />
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">新密码</label>
+              <input v-model="pwNew" type="password" placeholder="至少6位" />
+            </div>
+            <div class="setting-group">
+              <label class="setting-label">确认新密码</label>
+              <input v-model="pwConfirm" type="password" placeholder="再次输入新密码" />
+            </div>
+            <div class="setting-group">
+              <button class="btn-primary" :disabled="pwSaving" @click="onChangePassword">
                 {{ pwSaving ? '修改中...' : '修改密码' }}
               </button>
               <p v-if="pwMsg" class="setting-hint" :class="pwMsgType === 'ok' ? 'msg-ok' : 'msg-err'">{{ pwMsg }}</p>
