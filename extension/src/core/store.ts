@@ -58,13 +58,24 @@ export const useStore = defineStore('main', () => {
   ds = initDataSource();
 
   async function loadData() {
-    const [allItems, allCats] = await Promise.all([
-      ds.listItems(),
-      ds.listCategories(),
-    ]);
-    items.value = allItems;
-    categories.value = allCats;
-    capabilities.value = await ds.capabilities();
+    try {
+      const [allItems, allCats] = await Promise.all([
+        ds.listItems(),
+        ds.listCategories(),
+      ]);
+      items.value = allItems;
+      categories.value = allCats;
+      capabilities.value = await ds.capabilities();
+    } catch (e: any) {
+      // If server returns 401, token is expired — clear auth so login form shows
+      if (e?.message?.includes('401') || e?.message?.includes('Unauthorized') || e?.message?.includes('unauthorized')) {
+        auth.value = { token: null, username: null, role: null };
+        saveAuth(auth.value);
+        ds = initDataSource();
+      }
+      items.value = [];
+      categories.value = [];
+    }
   }
 
   const filteredItems = computed(() => {

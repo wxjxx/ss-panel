@@ -30,6 +30,8 @@
       <button class="login-btn" @click="onLogin" :disabled="loading">
         {{ loading ? '登录中...' : '登 录' }}
       </button>
+
+      <button class="skip-btn" @click="onSkip" :disabled="loading">跳过登录，使用本地存储</button>
     </div>
   </div>
 </template>
@@ -92,6 +94,11 @@ async function onLogin() {
     }
     loading.value = false;
   }
+}
+
+function onSkip() {
+  store.logout();
+  store.loadData();
 }
 </script>
 
@@ -247,6 +254,27 @@ async function onLogin() {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
+}
+
+.skip-btn {
+  width: 100%;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: color 0.15s;
+}
+
+.skip-btn:hover {
+  color: var(--text-secondary);
+}
+
+.skip-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-transparency: reduce) {

@@ -1,6 +1,6 @@
 <template>
   <div class="app-root">
-    <LoginForm v-if="!store.isLoggedIn" />
+    <LoginForm v-if="store.settings.dataSource === 'remote' && !store.isLoggedIn" />
     <template v-else>
       <!-- Fixed Topbar -->
       <header class="topbar">
