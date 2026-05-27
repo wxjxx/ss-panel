@@ -15,18 +15,18 @@
       :delay="200"
       :delay-on-touch-only="true"
       :touch-start-threshold="2"
+      class="tile-grid"
+      :style="tileGridStyle"
       @end="onDragEnd"
     >
-      <div class="tile-grid" :style="tileGridStyle">
-        <NavCard
-          v-for="item in localItems"
-          :key="item.id"
-          :item="item"
-          :tile-size="tileSize"
-          @edit="(id: string) => $emit('edit', id)"
-          @delete="(id: string) => $emit('delete', id)"
-        />
-      </div>
+      <NavCard
+        v-for="item in localItems"
+        :key="item.id"
+        :item="item"
+        :tile-size="tileSize"
+        @edit="(id: string) => $emit('edit', id)"
+        @delete="(id: string) => $emit('delete', id)"
+      />
     </VueDraggable>
   </section>
 </template>
