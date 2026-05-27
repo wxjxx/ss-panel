@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SS Panel 隐私政策</title>
+  <meta name="description" content="SS Panel Chrome 扩展程序隐私政策">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #17202a;
+      --muted: #5f6b7a;
+      --border: #dce4ee;
+      --accent: #0b68b7;
+      --accent-soft: #e8f3fc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.75;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #eef7ff 100%);
+    }
+
+    .wrap {
+      width: min(920px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 56px 0 42px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 12px;
+      border: 1px solid #c8dff2;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(32px, 6vw, 52px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .updated {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    main {
+      padding: 32px 0 56px;
+    }
+
+    .card {
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 14px 38px rgba(19, 54, 89, 0.08);
+    }
+
+    nav {
+      margin: 24px 0 32px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    nav strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    nav ol {
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    h2 {
+      margin: 34px 0 12px;
+      padding-top: 4px;
+      font-size: 24px;
+      line-height: 1.3;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 18px;
+      line-height: 1.4;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li + li {
+      margin-top: 6px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .note {
+      margin: 18px 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: #204762;
+    }
+
+    .footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        padding: 42px 0 30px;
+      }
+
+      .card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <span class="eyebrow">Chrome 扩展程序</span>
+      <h1>SS Panel 隐私政策</h1>
+      <p class="updated">上次更新日期：2026 年 5 月 27 日</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <article class="card">
+        <p>
+          感谢你使用 SS Panel。SS Panel 是一款用于替换 Chrome 新标签页的个人导航面板扩展程序，
+          主要用于管理分类书签、搜索链接、保存当前标签页、导入导出数据，以及在用户自行配置的情况下与自托管后端同步。
+        </p>
+        <p>
+          本隐私政策说明 SS Panel 如何收集、使用、存储、共享和保护你的信息。使用 SS Panel 前，
+          请仔细阅读并理解本政策。
+        </p>
+
+        <nav aria-label="目录">
+          <strong>本隐私政策将帮助你了解以下内容：</strong>
+          <ol>
+            <li><a href="#why">我们为何会处理信息</a></li>
+            <li><a href="#data">我们处理的信息类型</a></li>
+            <li><a href="#permissions">浏览器权限说明</a></li>
+            <li><a href="#storage">信息如何存储与同步</a></li>
+            <li><a href="#cookies">Cookie 和同类技术</a></li>
+            <li><a href="#sharing">信息共享与转让</a></li>
+            <li><a href="#security">信息安全</a></li>
+            <li><a href="#rights">你的权利与选择</a></li>
+            <li><a href="#children">未成年人保护</a></li>
+            <li><a href="#updates">政策更新</a></li>
+            <li><a href="#contact">联系我们</a></li>
+          </ol>
+        </nav>
+
+        <section id="why">
+          <h2>一、我们为何会处理信息</h2>
+          <p>SS Panel 只为实现以下产品功能而处理必要信息：</p>
+          <ul>
+            <li>在新标签页中展示你保存的导航链接和分类。</li>
+            <li>在你主动操作时，将当前标签页保存为书签。</li>
+            <li>支持书签搜索、排序、编辑、删除、导入和导出。</li>
+            <li>保存你的显示偏好、背景设置、图标和数据源设置。</li>
+            <li>在你主动配置自托管后端时，支持跨设备同步和账号认证。</li>
+          </ul>
+          <p>
+            SS Panel 不会为了广告画像、信用评估、贷款资格判断或与产品单一用途无关的目的处理你的数据。
+          </p>
+        </section>
+
+        <section id="data">
+          <h2>二、我们处理的信息类型</h2>
+          <h3>1. 你保存或编辑的导航数据</h3>
+          <p>当你使用书签管理功能时，SS Panel 会保存以下信息：</p>
+          <ul>
+            <li>书签标题、网址、描述、图标地址或图标数据。</li>
+            <li>分类名称、分类排序、卡片尺寸和展示顺序。</li>
+            <li>创建时间、更新时间等用于排序和管理的基础信息。</li>
+          </ul>
+
+          <h3>2. 当前标签页信息</h3>
+          <p>
+            当你打开扩展弹窗并主动保存当前页面时，SS Panel 会读取当前活动标签页的标题、网址和 favicon，
+            用于预填书签信息。除该用户主动操作场景外，SS Panel 不会持续记录你的浏览历史。
+          </p>
+
+          <h3>3. 设置和偏好</h3>
+          <p>
+            SS Panel 会保存数据源类型、本地或远程同步配置、打开方式、背景设置、透明度、图标库等偏好信息。
+            如果你上传自定义图标或自定义背景，这些图片可能会以数据形式保存在浏览器本地数据库中。
+          </p>
+
+          <h3>4. 可选自托管后端信息</h3>
+          <p>
+            默认情况下，SS Panel 使用本地模式运行。如果你在设置中主动切换到远程模式并配置自己的后端服务，
+            SS Panel 会把你保存的导航数据、分类数据和认证令牌发送到你配置的后端地址，以实现同步。
+            该后端由你或你的组织控制，SS Panel 发布者不会自动接收这些数据。
+          </p>
+
+          <h3>5. 我们不主动收集的信息</h3>
+          <p>SS Panel 不主动收集你的姓名、身份证号、银行卡号、健康信息、精确地理位置、个人通讯内容或网页正文内容。</p>
+        </section>
+
+        <section id="permissions">
+          <h2>三、浏览器权限说明</h2>
+          <ul>
+            <li>
+              <strong>storage：</strong>用于在浏览器中保存书签、分类、图标、显示偏好和同步配置，
+              使新标签页面板可以离线使用并保留你的设置。
+            </li>
+            <li>
+              <strong>tabs：</strong>仅在你打开弹窗保存当前页面时读取活动标签页的标题、网址和 favicon，
+              用于生成书签草稿。
+            </li>
+          </ul>
+          <p>SS Panel 当前不声明主机权限，不会在未授权网站中注入脚本，也不会读取网页正文内容。</p>
+        </section>
+
+        <section id="storage">
+          <h2>四、信息如何存储与同步</h2>
+          <p>
+            在默认本地模式下，你的导航数据主要保存在浏览器本地 IndexedDB 或 Chrome 扩展存储中。
+            这些数据留存在你的设备和浏览器配置文件内，SS Panel 发布者不会主动上传或访问这些本地数据。
+          </p>
+          <p>
+            当你启用远程模式时，数据会通过网络请求发送到你配置的后端地址。请只配置你信任的服务器，
+            并妥善管理登录凭据和访问令牌。
+          </p>
+          <p>
+            你可以通过扩展内的删除、导入导出、清理浏览器数据或卸载扩展等方式管理本地数据。
+          </p>
+        </section>
+
+        <section id="cookies">
+          <h2>五、Cookie 和同类技术</h2>
+          <p>
+            SS Panel 扩展本身不使用 Cookie 进行广告跟踪或跨站追踪。若你配置自托管后端，
+            该后端可能根据你的部署方式使用 Cookie、令牌或日志来完成认证和服务维护。
+            这些行为由你配置的后端服务决定。
+          </p>
+        </section>
+
+        <section id="sharing">
+          <h2>六、信息共享与转让</h2>
+          <p>
+            SS Panel 发布者不会出售你的用户数据，不会将用户数据转让给第三方用于广告、画像、
+            信用评估或与 SS Panel 单一用途无关的目的。
+          </p>
+          <p>在以下情况下，相关数据可能被传输或披露：</p>
+          <ul>
+            <li>你主动配置远程后端并启用同步。</li>
+            <li>你主动导出数据并自行分享导出的 JSON 文件。</li>
+            <li>根据适用法律法规、监管要求、司法程序或保护用户与公众安全的必要要求。</li>
+          </ul>
+        </section>
+
+        <section id="security">
+          <h2>七、信息安全</h2>
+          <p>
+            SS Panel 尽量采用本地优先的数据处理方式，减少不必要的数据传输。对于远程同步，
+            请确保你配置的后端地址使用 HTTPS，并妥善保管账号、密码和访问令牌。
+          </p>
+          <p>
+            互联网环境无法保证绝对安全。请你避免在书签、描述、图标地址或自托管配置中保存敏感凭据，
+            并定期检查浏览器扩展和后端服务的安全状态。
+          </p>
+        </section>
+
+        <section id="rights">
+          <h2>八、你的权利与选择</h2>
+          <p>你可以随时：</p>
+          <ul>
+            <li>查看、修改、删除你在 SS Panel 中保存的书签和分类。</li>
+            <li>导出本地数据或导入你自己的数据文件。</li>
+            <li>切换本地模式或远程模式。</li>
+            <li>清除浏览器扩展数据或卸载 SS Panel。</li>
+            <li>如果使用自托管后端，可在该后端中删除账号或清理服务器数据。</li>
+          </ul>
+          <p>如你对个人信息处理有疑问，可以通过本政策末尾的联系方式提出。</p>
+        </section>
+
+        <section id="children">
+          <h2>九、未成年人保护</h2>
+          <p>
+            SS Panel 不专门面向未成年人提供服务。未成年人使用本扩展前，应在父母或其他监护人的指导下阅读并理解本政策。
+            如监护人认为未成年人向 SS Panel 提供了不适当的信息，可通过本政策中的联系方式与我们联系。
+          </p>
+        </section>
+
+        <section id="updates">
+          <h2>十、政策更新</h2>
+          <p>
+            我们可能会根据功能变化、法律法规要求或 Chrome Web Store 政策要求更新本隐私政策。
+            更新后的政策将在本页面发布，并以页面顶部的更新日期为准。
+          </p>
+        </section>
+
+        <section id="contact">
+          <h2>十一、联系我们</h2>
+          <p>发布者：xjie.me</p>
+          <p>联系邮箱：<a href="mailto:xjie.me@gmail.com">xjie.me@gmail.com</a></p>
+          <p>
+            如你对本隐私政策或 SS Panel 的数据处理方式有任何疑问、意见或请求，
+            可以通过上述邮箱联系我们。
+          </p>
+        </section>
+
+        <p class="footer">© 2026 SS Panel. All rights reserved.</p>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
