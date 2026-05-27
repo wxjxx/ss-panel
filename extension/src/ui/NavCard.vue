@@ -116,11 +116,14 @@ function hideMenu() {
   width: 100%;
   padding: 12px;
   gap: 12px;
-  transition: background 0.15s, transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  transition: background 0.15s, transform 0.2s ease, box-shadow 0.2s ease, border-color 0.15s;
 }
 
 .site-tile.tile-large:hover {
-  background: var(--glass-bg-hover);
+  background: var(--surface-base);
+  border-color: var(--border-default);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
