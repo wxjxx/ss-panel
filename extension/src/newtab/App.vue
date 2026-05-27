@@ -54,6 +54,7 @@
               @add="openAddDialog()"
               @edit="openEditDialog"
               @delete="onDeleteItem"
+              @reorder="onReorder"
             />
           </div>
 
@@ -73,6 +74,7 @@
               @add="openAddDialog(cat.id)"
               @edit="openEditDialog"
               @delete="onDeleteItem"
+              @reorder="onReorder"
             />
           </div>
         </div>
@@ -292,6 +294,10 @@ async function onDeleteItem(id: string) {
   if (confirm('确定删除此书签？')) {
     await store.removeItem(id);
   }
+}
+
+async function onReorder(orders: { id: string; sortOrder: number }[]) {
+  await store.reorder(orders);
 }
 </script>
 

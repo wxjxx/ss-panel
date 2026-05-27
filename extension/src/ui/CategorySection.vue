@@ -7,23 +7,35 @@
       <h3 class="card-title">{{ name }}</h3>
       <button class="add-btn" title="添加书签" @click="$emit('add')">+</button>
     </div>
-    <div class="tile-grid" :style="tileGridStyle">
-      <NavCard
-        v-for="item in items"
-        :key="item.id"
-        :item="item"
-        :tile-size="tileSize"
-        @edit="(id: string) => $emit('edit', id)"
-        @delete="(id: string) => $emit('delete', id)"
-      />
-    </div>
+    <VueDraggable
+      v-model="localItems"
+      :animation="150"
+      ghost-class="tile-ghost"
+      drag-class="tile-drag"
+      :delay="200"
+      :delay-on-touch-only="true"
+      :touch-start-threshold="2"
+      @end="onDragEnd"
+    >
+      <div class="tile-grid" :style="tileGridStyle">
+        <NavCard
+          v-for="item in localItems"
+          :key="item.id"
+          :item="item"
+          :tile-size="tileSize"
+          @edit="(id: string) => $emit('edit', id)"
+          @delete="(id: string) => $emit('delete', id)"
+        />
+      </div>
+    </VueDraggable>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type { NavItem } from '@/core/types';
 import NavCard from './NavCard.vue';
+import { VueDraggable } from 'vue-draggable-plus';
 
 const props = defineProps<{
   name: string;
@@ -34,19 +46,33 @@ const props = defineProps<{
   tileSize?: 'small' | 'large';
 }>();
 
+const emit = defineEmits<{
+  add: [];
+  edit: [id: string];
+  delete: [id: string];
+  reorder: [items: { id: string; sortOrder: number }[]];
+}>();
+
+const localItems = ref<NavItem[]>([...props.items]);
+
+watch(() => props.items, (val) => {
+  localItems.value = [...val];
+}, { deep: false });
+
+function onDragEnd() {
+  const orders = localItems.value.map((item, idx) => ({
+    id: item.id,
+    sortOrder: idx,
+  }));
+  emit('reorder', orders);
+}
+
 const tileGridStyle = computed(() => {
   if (props.tileSize === 'large') {
     return { gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' };
   }
-  // Small: fixed-width columns that don't stretch
   return { gridTemplateColumns: 'repeat(auto-fill, 96px)' };
 });
-
-defineEmits<{
-  add: [];
-  edit: [id: string];
-  delete: [id: string];
-}>();
 </script>
 
 <style scoped>
@@ -135,5 +161,15 @@ defineEmits<{
   display: grid;
   gap: 0.5rem;
   justify-content: center;
+}
+
+.tile-ghost {
+  opacity: 0.4;
+}
+
+.tile-drag {
+  opacity: 0.8;
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 </style>
