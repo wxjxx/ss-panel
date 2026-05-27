@@ -130,6 +130,8 @@ export const useStore = defineStore('main', () => {
       const item = items.value.find((i) => i.id === id);
       if (item) item.sortOrder = sortOrder;
     }
+    // Re-sort in-memory array so computed category groups match the new order
+    items.value.sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
   // --- Category actions ---
