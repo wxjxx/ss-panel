@@ -222,6 +222,22 @@ export const useStore = defineStore('main', () => {
     } catch { /* offline */ }
   }
 
+  async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+    if (!auth.value.token) throw new Error('未登录');
+    const res = await fetch(`${settings.value.backendUrl}/api/auth/password`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${auth.value.token}`,
+      },
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || '修改密码失败');
+    }
+  }
+
   function logout() {
     auth.value = { token: null, username: null, role: null };
     saveAuth(auth.value);
@@ -237,6 +253,6 @@ export const useStore = defineStore('main', () => {
     addCategory, editCategory, removeCategory, reorderCategories,
     updateSettings, exportData, importData,
     auth, isLoggedIn, isAdmin,
-    login, logout, fetchMe, fetchCaptcha,
+    login, logout, fetchMe, fetchCaptcha, changePassword,
   };
 });
