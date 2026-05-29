@@ -80,7 +80,6 @@ const navItems = [
   { key: 'categories', icon: '📂', label: '分类管理' },
   { key: 'icons', icon: '🖼️', label: '图标库' },
   { key: 'background', icon: '🎨', label: '背景设置' },
-  { key: 'search', icon: '🔍', label: '搜索引擎' },
   { key: 'data', icon: '📤', label: '数据管理' },
 ];
 

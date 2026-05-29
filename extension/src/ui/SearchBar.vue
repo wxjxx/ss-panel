@@ -1,28 +1,15 @@
 <template>
   <div class="search-pill" :class="{ focused }">
-    <!-- Engine Selector -->
-    <button class="engine-btn" @click.stop="showEngines = !showEngines" title="选择搜索引擎">
-      <img
-        v-if="engineFavicon(currentEngine.key)"
-        class="engine-icon"
-        :src="engineFavicon(currentEngine.key)!"
-        alt=""
-      />
-      <span v-else class="engine-icon-placeholder">
-        <span class="material-symbols-outlined">search</span>
-      </span>
-      <span class="engine-name">{{ currentEngine.name }}</span>
-      <span class="material-symbols-outlined engine-arrow">expand_more</span>
-    </button>
-
-    <div class="divider"></div>
+    <span class="search-leading">
+      <span class="material-symbols-outlined">search</span>
+    </span>
 
     <!-- Input -->
     <input
       ref="inputRef"
       type="text"
       :value="modelValue"
-      :placeholder="`实时过滤书签，按 Enter 使用 ${currentEngine.name} 搜索`"
+      placeholder="实时过滤书签，按 Enter 使用浏览器默认搜索引擎搜索"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @keydown.enter="onEnter"
       @focus="focused = true"
@@ -36,100 +23,24 @@
         <span class="material-symbols-outlined">search</span>
       </button>
     </div>
-
-    <!-- Engine Dropdown -->
-    <div v-if="showEngines" class="engine-dropdown">
-      <div
-        v-for="eng in engines"
-        :key="eng.key"
-        class="engine-option"
-        :class="{ active: eng.key === selectedKey }"
-        @click.stop="selectEngine(eng.key)"
-      >
-        <img
-          v-if="engineFavicon(eng.key)"
-          class="engine-option-icon"
-          :src="engineFavicon(eng.key)!"
-          alt=""
-        />
-        <span v-else class="engine-option-icon-placeholder">
-          <span class="material-symbols-outlined">search</span>
-        </span>
-        <span class="engine-option-name">{{ eng.name }}</span>
-        <span v-if="eng.key === selectedKey" class="material-symbols-outlined check">check</span>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref } from 'vue';
 
 defineProps<{ modelValue: string }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
-const showEngines = ref(false);
 const focused = ref(false);
-
-interface SearchEngine {
-  key: string;
-  name: string;
-  url: string;
-}
-
-const CUSTOM_ENGINES_KEY = 'ss-panel-custom-engines';
-
-function loadEngines(): SearchEngine[] {
-  const builtin: SearchEngine[] = [
-    { key: 'google', name: 'Google', url: 'https://www.google.com/search?q=' },
-    { key: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q=' },
-    { key: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
-    { key: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd=' },
-    { key: 'github', name: 'GitHub', url: 'https://github.com/search?q=' },
-  ];
-  try {
-    const custom: SearchEngine[] = JSON.parse(localStorage.getItem(CUSTOM_ENGINES_KEY) || '[]');
-    return [...builtin, ...custom];
-  } catch { return builtin; }
-}
-
-const engines = ref(loadEngines());
-const ENGINE_KEY = 'ss-panel-search-engine';
-const selectedKey = ref(localStorage.getItem(ENGINE_KEY) || 'google');
-const currentEngine = computed(() => engines.value.find((e) => e.key === selectedKey.value) || engines.value[0]);
-
-const ENGINE_FAVICONS: Record<string, string> = {
-  google: 'https://www.google.com/favicon.ico',
-  bing: 'https://www.bing.com/favicon.ico',
-  duckduckgo: 'https://duckduckgo.com/favicon.ico',
-  baidu: 'https://www.baidu.com/favicon.ico',
-  github: 'https://github.com/favicon.ico',
-};
-
-function engineFavicon(key: string): string | undefined {
-  return ENGINE_FAVICONS[key];
-}
-
-function selectEngine(key: string) {
-  selectedKey.value = key;
-  localStorage.setItem(ENGINE_KEY, key);
-  showEngines.value = false;
-}
 
 function onEnter() {
   const query = (inputRef.value?.value || '').trim();
   if (!query) return;
-  const url = currentEngine.value.url + encodeURIComponent(query);
-  window.location.href = url;
+  if (typeof chrome === 'undefined' || !chrome.search?.query) return;
+  chrome.search.query({ text: query, disposition: 'CURRENT_TAB' });
 }
-
-function closeDropdown(e: MouseEvent) {
-  if (showEngines.value) showEngines.value = false;
-}
-
-onMounted(() => document.addEventListener('click', closeDropdown));
-onUnmounted(() => document.removeEventListener('click', closeDropdown));
 </script>
 
 <style scoped>
@@ -154,66 +65,19 @@ onUnmounted(() => document.removeEventListener('click', closeDropdown));
   border-color: var(--glass-border-strong);
 }
 
-/* ── Engine Button ── */
-.engine-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0.25rem 0.75rem 0.25rem 0.75rem;
-  border-radius: 9999px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-family: 'Hanken Grotesk', sans-serif;
-  font-size: 14px;
-  flex-shrink: 0;
-  transition: background 0.2s, transform 0.15s;
-}
-
-.engine-btn:hover {
-  background: var(--glass-bg-hover);
-}
-
-.engine-btn:active {
-  transform: scale(0.96);
-}
-
-.engine-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 2px;
-}
-
-.engine-icon-placeholder {
-  width: 20px;
-  height: 20px;
+.search-leading {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.engine-icon-placeholder .material-symbols-outlined {
-  font-size: 18px;
-  color: var(--text-muted);
-}
-
-.engine-name {
-  font-weight: 500;
-}
-
-.engine-arrow {
-  font-size: 16px !important;
-  color: var(--text-hint);
-}
-
-/* ── Divider ── */
-.divider {
-  width: 1px;
-  height: 24px;
-  background: var(--border-default);
-  margin: 0 0.5rem;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
   flex-shrink: 0;
+}
+
+.search-leading .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--text-muted);
 }
 
 /* ── Input ── */
@@ -291,69 +155,4 @@ input::placeholder {
   font-size: 20px;
 }
 
-/* ── Engine Dropdown ── */
-.engine-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 8px;
-  background: var(--surface-base);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-search);
-  min-width: 180px;
-  z-index: 60;
-  padding: 6px 0;
-  border: 1px solid var(--border-subtle);
-}
-
-.engine-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  font-size: 14px;
-  font-family: 'Hanken Grotesk', sans-serif;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background 0.1s;
-  gap: 8px;
-}
-
-.engine-option-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  border-radius: 2px;
-}
-
-.engine-option-icon-placeholder {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.engine-option-icon-placeholder .material-symbols-outlined {
-  font-size: 14px;
-  color: var(--text-hint);
-}
-
-.engine-option-name {
-  flex: 1;
-}
-
-.engine-option:hover {
-  background: var(--surface-hover);
-}
-
-.engine-option.active {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.engine-option .check {
-  font-size: 18px;
-  color: var(--accent);
-}
 </style>

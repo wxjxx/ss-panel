@@ -130,34 +130,6 @@
           <!-- Background -->
           <BackgroundSettings v-if="section === 'background'" />
 
-          <!-- Search Engine -->
-          <section v-if="section === 'search'" class="content-panel">
-            <h2>搜索引擎</h2>
-            <div class="setting-group">
-              <label class="setting-label">默认搜索引擎</label>
-              <div class="engine-list">
-                <div v-for="eng in searchEngines" :key="eng.key"
-                  class="engine-row"
-                  :class="{ selected: eng.key === defaultEngine }"
-                  @click="setDefaultEngine(eng.key)"
-                >
-                  <span class="engine-name">{{ eng.name }}</span>
-                  <span class="engine-url-hint">{{ eng.url }}</span>
-                  <span v-if="eng.key === defaultEngine" class="default-tag">默认</span>
-                  <button v-if="eng.custom" class="btn-link danger" @click.stop="removeCustomEngine(eng.key)">删除</button>
-                </div>
-              </div>
-            </div>
-            <div class="setting-group">
-              <label class="setting-label">添加自定义</label>
-              <div class="inline-form">
-                <input v-model="customEngineName" placeholder="引擎名称" />
-                <input v-model="customEngineUrl" placeholder="搜索 URL，用 {q} 代替查询词" />
-                <button class="btn-primary" @click="addCustomEngine">添加</button>
-              </div>
-            </div>
-          </section>
-
           <!-- Data -->
           <section v-if="section === 'data'" class="content-panel">
             <h2>数据管理</h2>
@@ -267,68 +239,6 @@ async function onChangePassword() {
     pwMsgType.value = 'err';
   }
   pwSaving.value = false;
-}
-
-// ── Search Engine ──
-interface SearchEngine {
-  key: string;
-  name: string;
-  url: string;
-  custom?: boolean;
-}
-
-const ENGINE_KEY = 'ss-panel-search-engine';
-const CUSTOM_ENGINES_KEY = 'ss-panel-custom-engines';
-
-const builtinEngines: SearchEngine[] = [
-  { key: 'google', name: 'Google', url: 'https://www.google.com/search?q=' },
-  { key: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q=' },
-  { key: 'duckduckgo', name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=' },
-  { key: 'baidu', name: '百度', url: 'https://www.baidu.com/s?wd=' },
-  { key: 'github', name: 'GitHub', url: 'https://github.com/search?q=' },
-];
-
-function loadCustomEngines(): SearchEngine[] {
-  try { return JSON.parse(localStorage.getItem(CUSTOM_ENGINES_KEY) || '[]'); }
-  catch { return []; }
-}
-
-function saveCustomEngines(engines: SearchEngine[]) {
-  localStorage.setItem(CUSTOM_ENGINES_KEY, JSON.stringify(engines));
-}
-
-const defaultEngine = ref(localStorage.getItem(ENGINE_KEY) || 'google');
-const customEngineName = ref('');
-const customEngineUrl = ref('');
-const searchEngines = ref<SearchEngine[]>([...builtinEngines, ...loadCustomEngines()]);
-
-function setDefaultEngine(key: string) {
-  defaultEngine.value = key;
-  localStorage.setItem(ENGINE_KEY, key);
-}
-
-function addCustomEngine() {
-  const name = customEngineName.value.trim();
-  let url = customEngineUrl.value.trim();
-  if (!name || !url) return;
-  if (!url.includes('{q}') && !url.includes('%s')) {
-    alert('URL 必须包含 {q} 作为查询占位符');
-    return;
-  }
-  url = url.replace('{q}', '');
-  const engines = loadCustomEngines();
-  engines.push({ key: 'custom-' + Date.now(), name, url, custom: true });
-  saveCustomEngines(engines);
-  searchEngines.value = [...builtinEngines, ...engines];
-  customEngineName.value = '';
-  customEngineUrl.value = '';
-}
-
-function removeCustomEngine(key: string) {
-  const engines = loadCustomEngines().filter((e) => e.key !== key);
-  saveCustomEngines(engines);
-  searchEngines.value = [...builtinEngines, ...engines];
-  if (defaultEngine.value === key) setDefaultEngine('google');
 }
 
 // ── Categories ──

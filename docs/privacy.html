@@ -252,11 +252,11 @@
           <h2>三、浏览器权限说明</h2>
           <ul>
             <li>
-              <strong>storage：</strong>用于在浏览器中保存书签、分类、图标、显示偏好和同步配置，
-              使新标签页面板可以离线使用并保留你的设置。
+              <strong>search：</strong>仅在你主动提交新标签页搜索框内容时调用 Chrome Search API，
+              使用你在浏览器中选择的默认搜索服务，不修改默认搜索设置。
             </li>
             <li>
-              <strong>tabs：</strong>仅在你打开弹窗保存当前页面时读取活动标签页的标题、网址和 favicon，
+              <strong>activeTab：</strong>仅在你点击扩展弹窗保存当前页面时读取活动标签页的标题、网址和 favicon，
               用于生成书签草稿。
             </li>
           </ul>
@@ -266,7 +266,7 @@
         <section id="storage">
           <h2>四、信息如何存储与同步</h2>
           <p>
-            在默认本地模式下，你的导航数据主要保存在浏览器本地 IndexedDB 或 Chrome 扩展存储中。
+            在默认本地模式下，你的导航数据主要保存在浏览器本地 IndexedDB 和 localStorage 中。
             这些数据留存在你的设备和浏览器配置文件内，SS Panel 发布者不会主动上传或访问这些本地数据。
           </p>
           <p>

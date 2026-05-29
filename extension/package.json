@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:policy": "node scripts/assert-store-policy.mjs",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview"
   },

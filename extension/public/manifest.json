@@ -12,7 +12,7 @@
     "newtab": "index.html"
   },
   "options_page": "settings.html",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["search", "activeTab"],
   "host_permissions": [],
   "background": {
     "service_worker": "service-worker.js"
