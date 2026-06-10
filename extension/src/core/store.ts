@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { NavItem, Category, Settings, DataSourceCapabilities, AuthState, LoginResponse, MeResponse, CaptchaData } from './types';
+import type { NavItem, Category, Settings, DataSourceCapabilities, AuthState, LoginResponse, MeResponse, CaptchaData, ChromeBookmarkImportResult } from './types';
 import type { DataSource } from './datasource/interface';
 import { LocalDataSource } from './datasource/local';
 import { RemoteDataSource } from './datasource/remote';
+import { createAuthRequester } from './authRequest';
+import { planChromeBookmarkImport, type ChromeBookmarkNode } from '@/utils/chromeBookmarks';
 
 const SETTINGS_KEY = 'ss-panel-settings';
 
@@ -24,9 +26,18 @@ const AUTH_KEY = 'ss-panel-auth';
 function loadAuth(): AuthState {
   const raw = localStorage.getItem(AUTH_KEY);
   if (raw) {
-    try { return JSON.parse(raw); } catch { /* ignore */ }
+    try {
+      return {
+        token: null,
+        refreshToken: null,
+        expiresAt: null,
+        username: null,
+        role: null,
+        ...JSON.parse(raw),
+      };
+    } catch { /* ignore */ }
   }
-  return { token: null, username: null, role: null };
+  return { token: null, refreshToken: null, expiresAt: null, username: null, role: null };
 }
 
 function saveAuth(a: AuthState) {
@@ -47,12 +58,35 @@ export const useStore = defineStore('main', () => {
   const isAdmin = computed(() => auth.value.role === 'admin');
 
   let ds: DataSource;
+  let authFetchImpl = createAuthFetcher();
+
+  function clearAuth() {
+    auth.value = { token: null, refreshToken: null, expiresAt: null, username: null, role: null };
+    saveAuth(auth.value);
+    ds = initDataSource();
+  }
+
+  function createAuthFetcher() {
+    return createAuthRequester({
+      baseUrl: settings.value.backendUrl,
+      getAuth: () => auth.value,
+      setAuth: (next) => {
+        auth.value = next;
+        saveAuth(auth.value);
+      },
+      clearAuth,
+    });
+  }
 
   function initDataSource(): DataSource {
     if (settings.value.dataSource === 'remote' && settings.value.backendUrl && auth.value.token) {
-      return new RemoteDataSource(settings.value.backendUrl, () => auth.value.token!);
+      return new RemoteDataSource(settings.value.backendUrl, authFetch);
     }
     return new LocalDataSource();
+  }
+
+  function authFetch(path: string, init?: RequestInit): Promise<Response> {
+    return authFetchImpl(path, init);
   }
 
   ds = initDataSource();
@@ -69,9 +103,7 @@ export const useStore = defineStore('main', () => {
     } catch (e: any) {
       // If server returns 401, token is expired — clear auth so login form shows
       if (e?.message?.includes('401') || e?.message?.includes('Unauthorized') || e?.message?.includes('unauthorized')) {
-        auth.value = { token: null, username: null, role: null };
-        saveAuth(auth.value);
-        ds = initDataSource();
+        clearAuth();
       }
       items.value = [];
       categories.value = [];
@@ -111,6 +143,7 @@ export const useStore = defineStore('main', () => {
   async function addItem(item: Omit<NavItem, 'id' | 'createdAt' | 'updatedAt'>) {
     const created = await ds.createItem(item);
     items.value.push(created);
+    return created;
   }
 
   async function editItem(id: string, patch: Partial<NavItem>) {
@@ -138,6 +171,7 @@ export const useStore = defineStore('main', () => {
   async function addCategory(c: Omit<Category, 'id'>) {
     const created = await ds.createCategory(c);
     categories.value.push(created);
+    return created;
   }
 
   async function editCategory(id: string, patch: Partial<Category>) {
@@ -164,6 +198,7 @@ export const useStore = defineStore('main', () => {
   async function updateSettings(patch: Partial<Settings>) {
     Object.assign(settings.value, patch);
     saveSettings(settings.value);
+    authFetchImpl = createAuthFetcher();
     ds = initDataSource();
     await loadData();
   }
@@ -176,6 +211,46 @@ export const useStore = defineStore('main', () => {
   async function importData(data: Blob) {
     await ds.importAll(data);
     await loadData();
+  }
+
+  function categoryKey(name: string) {
+    return name.trim().toLowerCase();
+  }
+
+  async function importChromeBookmarks(): Promise<ChromeBookmarkImportResult> {
+    if (typeof chrome === 'undefined' || !chrome.bookmarks?.getTree) {
+      throw new Error('当前环境不支持读取 Chrome 书签，请确认扩展已授予书签权限');
+    }
+
+    const tree = await chrome.bookmarks.getTree();
+    const plan = planChromeBookmarkImport(tree as ChromeBookmarkNode[], {
+      categories: categories.value,
+      items: items.value,
+    });
+
+    const categoryByName = new Map(categories.value.map((category) => [categoryKey(category.name), category]));
+    for (const category of plan.categoriesToCreate) {
+      const created = await addCategory(category);
+      categoryByName.set(categoryKey(created.name), created);
+    }
+
+    let importedItems = 0;
+    for (const item of plan.itemsToCreate) {
+      const category = item.categoryName ? categoryByName.get(categoryKey(item.categoryName)) : undefined;
+      await addItem({
+        title: item.title,
+        url: item.url,
+        categoryId: category?.id,
+        sortOrder: items.value.length,
+      });
+      importedItems += 1;
+    }
+
+    return {
+      createdCategories: plan.categoriesToCreate.length,
+      importedItems,
+      skippedDuplicates: plan.skippedDuplicates,
+    };
   }
 
   // --- Auth actions ---
@@ -201,20 +276,25 @@ export const useStore = defineStore('main', () => {
       throw new Error(err.error || 'Login failed');
     }
     const data: LoginResponse = await res.json();
-    auth.value = { token: data.token, username, role: data.role };
+    auth.value = {
+      token: data.token,
+      refreshToken: data.refreshToken,
+      expiresAt: data.expiresAt,
+      username,
+      role: data.role,
+    };
     saveAuth(auth.value);
     // Switch to remote datasource
     settings.value.dataSource = 'remote';
     saveSettings(settings.value);
+    authFetchImpl = createAuthFetcher();
     ds = initDataSource();
   }
 
   async function fetchMe(): Promise<void> {
     if (!auth.value.token) return;
     try {
-      const res = await fetch(`${settings.value.backendUrl}/api/auth/me`, {
-        headers: { 'Authorization': `Bearer ${auth.value.token}` },
-      });
+      const res = await authFetch('/api/auth/me');
       if (res.ok) {
         const me: MeResponse = await res.json();
         auth.value.username = me.username;
@@ -226,11 +306,10 @@ export const useStore = defineStore('main', () => {
 
   async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
     if (!auth.value.token) throw new Error('未登录');
-    const res = await fetch(`${settings.value.backendUrl}/api/auth/password`, {
+    const res = await authFetch('/api/auth/password', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${auth.value.token}`,
       },
       body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
     });
@@ -241,10 +320,11 @@ export const useStore = defineStore('main', () => {
   }
 
   function logout() {
-    auth.value = { token: null, username: null, role: null };
+    auth.value = { token: null, refreshToken: null, expiresAt: null, username: null, role: null };
     saveAuth(auth.value);
     settings.value.dataSource = 'local';
     saveSettings(settings.value);
+    authFetchImpl = createAuthFetcher();
     ds = initDataSource();
   }
 
@@ -253,8 +333,8 @@ export const useStore = defineStore('main', () => {
     filteredItems, itemsByCategory,
     loadData, addItem, editItem, removeItem, reorder,
     addCategory, editCategory, removeCategory, reorderCategories,
-    updateSettings, exportData, importData,
+    updateSettings, exportData, importData, importChromeBookmarks,
     auth, isLoggedIn, isAdmin,
-    login, logout, fetchMe, fetchCaptcha, changePassword,
+    login, logout, fetchMe, fetchCaptcha, changePassword, authFetch,
   };
 });

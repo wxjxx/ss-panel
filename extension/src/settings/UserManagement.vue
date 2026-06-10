@@ -82,19 +82,13 @@ const form = reactive({
   disabled: false,
 });
 
-function headers(): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${store.auth.token}`,
-  };
-}
-
 async function fetchUsers() {
   loading.value = true;
   fetchError.value = '';
   try {
-    const url = `${store.settings.backendUrl}/api/admin/users`;
-    const res = await fetch(url, { headers: headers() });
+    const res = await store.authFetch('/api/admin/users', {
+      headers: { 'Content-Type': 'application/json' },
+    });
     if (res.ok) {
       users.value = await res.json();
     } else if (res.status === 401 || res.status === 403) {
@@ -138,13 +132,17 @@ async function onSave() {
   body.role = form.role;
   if (editingUser.value) body.disabled = form.disabled;
 
-  const url = editingUser.value
-    ? `${store.settings.backendUrl}/api/admin/users/${editingUser.value.id}`
-    : `${store.settings.backendUrl}/api/admin/users`;
+  const path = editingUser.value
+    ? `/api/admin/users/${editingUser.value.id}`
+    : '/api/admin/users';
   const method = editingUser.value ? 'PUT' : 'POST';
 
   try {
-    const res = await fetch(url, { method, headers: headers(), body: JSON.stringify(body) });
+    const res = await store.authFetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       errorMsg.value = err.error || '操作失败';
@@ -159,9 +157,8 @@ async function onSave() {
 
 async function onDelete(id: string) {
   if (!confirm('确定删除此用户？')) return;
-  await fetch(`${store.settings.backendUrl}/api/admin/users/${id}`, {
+  await store.authFetch(`/api/admin/users/${id}`, {
     method: 'DELETE',
-    headers: headers(),
   });
   await fetchUsers();
 }

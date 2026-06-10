@@ -1,21 +1,27 @@
 use axum::{
+    Extension,
     extract::Request,
-    http::{header, StatusCode},
+    http::{StatusCode, header},
     middleware::Next,
     response::Response,
-    Extension,
 };
 use chrono::{Duration, Utc};
-use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::error::AppError;
 
+const ACCESS_TOKEN_TTL_MINUTES: i64 = 30;
+const REFRESH_TOKEN_TTL_DAYS: i64 = 30;
+const TOKEN_TYPE_ACCESS: &str = "access";
+const TOKEN_TYPE_REFRESH: &str = "refresh";
+
 #[derive(Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
     pub role: String,
+    pub token_type: String,
     pub exp: usize,
 }
 
@@ -28,9 +34,25 @@ pub struct AuthUser {
 #[derive(Clone)]
 pub struct JwtSecret(pub String);
 
-pub fn create_token(user_id: String, role: String, secret: &str) -> Result<String, AppError> {
-    let exp = (Utc::now() + Duration::days(7)).timestamp() as usize;
-    let claims = Claims { sub: user_id, role, exp };
+pub struct TokenPair {
+    pub token: String,
+    pub refresh_token: String,
+    pub expires_at: i64,
+}
+
+fn encode_claims(
+    user_id: &str,
+    role: &str,
+    token_type: &str,
+    exp: chrono::DateTime<Utc>,
+    secret: &str,
+) -> Result<String, AppError> {
+    let claims = Claims {
+        sub: user_id.to_string(),
+        role: role.to_string(),
+        token_type: token_type.to_string(),
+        exp: exp.timestamp() as usize,
+    };
 
     encode(
         &Header::default(),
@@ -38,6 +60,41 @@ pub fn create_token(user_id: String, role: String, secret: &str) -> Result<Strin
         &EncodingKey::from_secret(secret.as_bytes()),
     )
     .map_err(|_| AppError::Auth("Failed to create token".into()))
+}
+
+pub fn create_token_pair(
+    user_id: String,
+    role: String,
+    secret: &str,
+) -> Result<TokenPair, AppError> {
+    let access_exp = Utc::now() + Duration::minutes(ACCESS_TOKEN_TTL_MINUTES);
+    let refresh_exp = Utc::now() + Duration::days(REFRESH_TOKEN_TTL_DAYS);
+    let token = encode_claims(&user_id, &role, TOKEN_TYPE_ACCESS, access_exp, secret)?;
+    let refresh_token = encode_claims(&user_id, &role, TOKEN_TYPE_REFRESH, refresh_exp, secret)?;
+
+    Ok(TokenPair {
+        token,
+        refresh_token,
+        expires_at: access_exp.timestamp_millis(),
+    })
+}
+
+pub fn decode_refresh_token(token: &str, secret: &str) -> Result<Claims, AppError> {
+    let mut validation = Validation::default();
+    validation.algorithms = vec![Algorithm::HS256];
+
+    let token_data = decode::<Claims>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()),
+        &validation,
+    )
+    .map_err(|_| AppError::Auth("Invalid or expired refresh token".into()))?;
+
+    if token_data.claims.token_type != TOKEN_TYPE_REFRESH {
+        return Err(AppError::Auth("Invalid refresh token".into()));
+    }
+
+    Ok(token_data.claims)
 }
 
 pub async fn auth_middleware(
@@ -75,6 +132,13 @@ pub async fn auth_middleware(
             axum::Json(serde_json::json!({ "error": "Invalid or expired token" })),
         )
     })?;
+
+    if token_data.claims.token_type != TOKEN_TYPE_ACCESS {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            axum::Json(serde_json::json!({ "error": "Invalid token type" })),
+        ));
+    }
 
     let user_id = Uuid::parse_str(&token_data.claims.sub).map_err(|_| {
         (

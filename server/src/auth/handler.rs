@@ -1,13 +1,13 @@
-use axum::{Json, extract::State, Extension};
+use axum::{Extension, Json, extract::State};
 use bcrypt::verify;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::error::AppError;
 use super::captcha::SharedCaptchaStore;
 use super::middleware::{AuthUser, JwtSecret};
-use super::{AuthRequest, AuthResponse};
+use super::{AuthRequest, AuthResponse, RefreshRequest};
+use crate::error::AppError;
 
 #[derive(Serialize)]
 pub struct MeResponse {
@@ -50,13 +50,11 @@ pub async fn login(
     }
 
     let (user_id, password_hash, role, disabled): (Uuid, String, String, bool) =
-        sqlx::query_as(
-            "SELECT id, password, role, disabled FROM users WHERE username = $1"
-        )
-        .bind(&req.username)
-        .fetch_optional(&pool)
-        .await?
-        .ok_or_else(|| AppError::Auth("用户名或密码错误".into()))?;
+        sqlx::query_as("SELECT id, password, role, disabled FROM users WHERE username = $1")
+            .bind(&req.username)
+            .fetch_optional(&pool)
+            .await?
+            .ok_or_else(|| AppError::Auth("用户名或密码错误".into()))?;
 
     if disabled {
         return Err(AppError::Auth("账号已被禁用".into()));
@@ -71,26 +69,58 @@ pub async fn login(
 
     captcha_store.reset_failure(&ip).await;
 
-    let token = super::middleware::create_token(
-        user_id.to_string(),
-        role.clone(),
-        &jwt_secret.0,
-    )?;
+    let token_pair =
+        super::middleware::create_token_pair(user_id.to_string(), role.clone(), &jwt_secret.0)?;
 
-    Ok(Json(AuthResponse { token, role }))
+    Ok(Json(AuthResponse {
+        token: token_pair.token,
+        refresh_token: token_pair.refresh_token,
+        expires_at: token_pair.expires_at,
+        role,
+    }))
+}
+
+pub async fn refresh(
+    State(pool): State<PgPool>,
+    Extension(jwt_secret): Extension<JwtSecret>,
+    Json(req): Json<RefreshRequest>,
+) -> Result<Json<AuthResponse>, AppError> {
+    let claims = super::middleware::decode_refresh_token(&req.refresh_token, &jwt_secret.0)?;
+    let user_id =
+        Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid refresh token".into()))?;
+
+    let (role, disabled): (String, bool) =
+        sqlx::query_as("SELECT role, disabled FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&pool)
+            .await?
+            .ok_or_else(|| AppError::Auth("Invalid refresh token".into()))?;
+
+    if disabled {
+        return Err(AppError::Auth("账号已被禁用".into()));
+    }
+
+    let token_pair =
+        super::middleware::create_token_pair(user_id.to_string(), role.clone(), &jwt_secret.0)?;
+
+    Ok(Json(AuthResponse {
+        token: token_pair.token,
+        refresh_token: token_pair.refresh_token,
+        expires_at: token_pair.expires_at,
+        role,
+    }))
 }
 
 pub async fn me(
     State(pool): State<PgPool>,
     Extension(auth_user): Extension<AuthUser>,
 ) -> Result<Json<MeResponse>, AppError> {
-    let (username, role): (String, String) = sqlx::query_as(
-        "SELECT username, role FROM users WHERE id = $1"
-    )
-    .bind(auth_user.user_id)
-    .fetch_optional(&pool)
-    .await?
-    .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    let (username, role): (String, String) =
+        sqlx::query_as("SELECT username, role FROM users WHERE id = $1")
+            .bind(auth_user.user_id)
+            .fetch_optional(&pool)
+            .await?
+            .ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
     Ok(Json(MeResponse { username, role }))
 }
@@ -104,16 +134,13 @@ pub async fn change_password(
         return Err(AppError::Validation("密码至少6位".into()));
     }
 
-    let current_hash: (String,) = sqlx::query_as(
-        "SELECT password FROM users WHERE id = $1"
-    )
-    .bind(auth_user.user_id)
-    .fetch_optional(&pool)
-    .await?
-    .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    let current_hash: (String,) = sqlx::query_as("SELECT password FROM users WHERE id = $1")
+        .bind(auth_user.user_id)
+        .fetch_optional(&pool)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
-    let valid = verify(&req.old_password, &current_hash.0)
-        .unwrap_or(false);
+    let valid = verify(&req.old_password, &current_hash.0).unwrap_or(false);
 
     if !valid {
         return Err(AppError::Auth("原密码错误".into()));

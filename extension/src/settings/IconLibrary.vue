@@ -81,9 +81,7 @@ async function fetchIcons() {
 
   if (store.settings.dataSource === 'remote' && store.settings.backendUrl && store.auth.token) {
     try {
-      const res = await fetch(`${store.settings.backendUrl}/api/icons`, {
-        headers: { 'Authorization': `Bearer ${store.auth.token}` },
-      });
+      const res = await store.authFetch('/api/icons');
       if (res.ok) {
         icons.value = await res.json();
       } else {
@@ -105,9 +103,8 @@ async function removeIcon(icon: IconEntry) {
 
   if (store.settings.dataSource === 'remote' && store.auth.token) {
     try {
-      const res = await fetch(`${store.settings.backendUrl}/api/icons/${icon.id}`, {
+      const res = await store.authFetch(`/api/icons/${icon.id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${store.auth.token}` },
       });
       if (res.ok || res.status === 404) {
         icons.value = icons.value.filter((i) => i.id !== icon.id);
@@ -130,9 +127,8 @@ async function onUpload(e: Event) {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`${store.settings.backendUrl}/api/upload`, {
+      const res = await store.authFetch('/api/upload', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${store.auth.token}` },
         body: formData,
       });
       if (res.ok) {
@@ -194,17 +190,13 @@ async function batchFetch() {
     batchTotal.value = domainItems.size;
     batchDone.value = 0;
 
-    const base = store.settings.backendUrl;
-    const token = store.auth.token;
     let updated = 0;
 
     for (const [, info] of domainItems) {
       const params = new URLSearchParams({ domain: info.hostname, scheme: info.scheme });
       if (info.port) params.set('port', String(info.port));
       try {
-        const res = await fetch(`${base}/api/favicon?${params}`, {
-          headers: { 'Authorization': `Bearer ${token}` },
-        });
+        const res = await store.authFetch(`/api/favicon?${params}`);
         if (res.ok) {
           const data = await res.json();
           if (data.icon) {

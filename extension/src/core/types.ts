@@ -33,12 +33,16 @@ export interface DataSourceCapabilities {
 // Auth types
 export interface AuthState {
   token: string | null;
+  refreshToken: string | null;
+  expiresAt: number | null;
   username: string | null;
   role: string | null;
 }
 
 export interface LoginResponse {
   token: string;
+  refreshToken: string;
+  expiresAt: number;
   role: string;
 }
 
@@ -58,6 +62,12 @@ export interface UserInfo {
   role: string;
   disabled: boolean;
   createdAt: string;
+}
+
+export interface ChromeBookmarkImportResult {
+  createdCategories: number;
+  importedItems: number;
+  skippedDuplicates: number;
 }
 
 // Icon types

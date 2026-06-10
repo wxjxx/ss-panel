@@ -13,8 +13,8 @@ for (const manifestPath of ['manifest.json', 'public/manifest.json']) {
 
   assert.deepEqual(
     permissions,
-    ['search', 'activeTab'],
-    `${manifestPath} should request only search and activeTab permissions`
+    ['search', 'activeTab', 'bookmarks'],
+    `${manifestPath} should request only search, activeTab, and bookmarks permissions`
   );
 }
 

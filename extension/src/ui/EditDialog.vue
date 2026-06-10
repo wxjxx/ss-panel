@@ -155,9 +155,7 @@ async function fetchPageMeta() {
     const token = store.auth.token;
 
     if (backend && token) {
-      const res = await fetch(`${backend}/api/page-meta?url=${encodeURIComponent(form.url)}`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      const res = await store.authFetch(`/api/page-meta?url=${encodeURIComponent(form.url)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.title && !form.title) form.title = data.title;
@@ -245,9 +243,7 @@ async function loadIconLibrary() {
   const token = store.auth.token;
   if (!backend || !token) return;
   try {
-    const res = await fetch(`${backend}/api/icons`, {
-      headers: { 'Authorization': `Bearer ${token}` },
-    });
+    const res = await store.authFetch('/api/icons');
     if (res.ok) {
       iconLibrary.value = await res.json();
     }
@@ -276,9 +272,8 @@ async function onUploadIcon(e: Event) {
     if (backend && token) {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch(`${backend}/api/upload`, {
+      const res = await store.authFetch('/api/upload', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
         body: fd,
       });
       if (res.ok) {

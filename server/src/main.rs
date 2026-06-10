@@ -62,6 +62,7 @@ async fn main() {
         .route("/health", axum::routing::get(|| async { "OK" }))
         .route("/api/auth/captcha", axum::routing::get(auth::handler::get_captcha))
         .route("/api/auth/login", axum::routing::post(auth::handler::login))
+        .route("/api/auth/refresh", axum::routing::post(auth::handler::refresh))
         .route("/api/bing/wallpapers", axum::routing::get(background::handler::list_bing_wallpapers));
 
     let protected_routes = axum::Router::new()

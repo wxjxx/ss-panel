@@ -3,26 +3,21 @@ import type { NavItem, Category, DataSourceCapabilities } from '../types';
 
 export class RemoteDataSource implements DataSource {
   private baseUrl: string;
-  private getToken: () => string;
+  private authFetch: (path: string, init?: RequestInit) => Promise<Response>;
 
-  constructor(baseUrl: string, getToken: () => string) {
+  constructor(baseUrl: string, authFetch: (path: string, init?: RequestInit) => Promise<Response>) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
-    this.getToken = getToken;
-  }
-
-  private headers(): Record<string, string> {
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    const token = this.getToken();
-    if (token) {
-      h['Authorization'] = `Bearer ${token}`;
-    }
-    return h;
+    this.authFetch = authFetch;
   }
 
   private async request<T>(path: string, options?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(options?.headers as Record<string, string> ?? {}),
+    };
+    const res = await this.authFetch(path, {
       ...options,
-      headers: { ...this.headers(), ...(options?.headers as Record<string, string> ?? {}) },
+      headers,
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));

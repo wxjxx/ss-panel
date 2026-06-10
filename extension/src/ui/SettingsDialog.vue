@@ -139,7 +139,13 @@
                 导入 JSON
                 <input type="file" accept=".json,.sun-panel.json" hidden @change="doImport" />
               </label>
+              <button class="btn-primary" :disabled="chromeImporting" @click="doChromeImport">
+                {{ chromeImporting ? '导入中...' : '导入 Chrome 书签' }}
+              </button>
             </div>
+            <p v-if="chromeImportMsg" class="setting-hint" :class="chromeImportMsgType === 'ok' ? 'msg-ok' : 'msg-err'">
+              {{ chromeImportMsg }}
+            </p>
           </section>
 
           <!-- Users (admin) -->
@@ -316,6 +322,10 @@ function onDragEnd() {
 }
 
 // ── Import/Export ──
+const chromeImporting = ref(false);
+const chromeImportMsg = ref('');
+const chromeImportMsgType = ref<'ok' | 'err'>('ok');
+
 async function doExport() {
   const blob = await store.exportData();
   const url = URL.createObjectURL(blob);
@@ -339,6 +349,21 @@ async function doImport(e: Event) {
     await store.importData(file);
   }
   window.location.reload();
+}
+
+async function doChromeImport() {
+  chromeImporting.value = true;
+  chromeImportMsg.value = '';
+  try {
+    const result = await store.importChromeBookmarks();
+    chromeImportMsgType.value = 'ok';
+    chromeImportMsg.value = `导入完成：新增 ${result.importedItems} 个书签，新增 ${result.createdCategories} 个分类，跳过 ${result.skippedDuplicates} 个重复项`;
+  } catch (e: any) {
+    chromeImportMsgType.value = 'err';
+    chromeImportMsg.value = e.message || '导入 Chrome 书签失败';
+  } finally {
+    chromeImporting.value = false;
+  }
 }
 
 onMounted(() => {

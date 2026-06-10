@@ -158,12 +158,6 @@ const bingDownloading = ref<string | null>(null);
 const backend = computed(() => store.settings.backendUrl);
 const token = computed(() => store.auth.token);
 
-function headers() {
-  const h: Record<string, string> = {};
-  if (token.value) h['Authorization'] = `Bearer ${token.value}`;
-  return h;
-}
-
 function bgUrl(filePath: string) {
   if (filePath.startsWith('data:')) return filePath;
   return backend.value ? `${backend.value}${filePath}` : filePath;
@@ -182,7 +176,7 @@ onMounted(async () => {
 
   if (backend.value && token.value) {
     try {
-      const res = await fetch(`${backend.value}/api/backgrounds`, { headers: headers() });
+      const res = await store.authFetch('/api/backgrounds');
       if (res.ok) backgrounds.value = await res.json();
     } catch { /* offline */ }
   }
@@ -237,9 +231,8 @@ async function onUpload(e: Event) {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`${backend.value}/api/backgrounds`, {
+      const res = await store.authFetch('/api/backgrounds', {
         method: 'POST',
-        headers: headers(),
         body: formData,
       });
       if (res.ok) {
@@ -271,9 +264,8 @@ async function onDelete(id: string) {
   if (!backend.value || !token.value) return;
 
   try {
-    const res = await fetch(`${backend.value}/api/backgrounds/${id}`, {
+    const res = await store.authFetch(`/api/backgrounds/${id}`, {
       method: 'DELETE',
-      headers: headers(),
     });
     if (res.ok) {
       backgrounds.value = backgrounds.value.filter((b) => b.id !== id);
@@ -301,7 +293,7 @@ async function fetchBingWallpapers() {
   bingLoading.value = true;
   bingError.value = '';
   try {
-    const res = await fetch(`${backend.value}/api/bing/wallpapers?n=8`, { headers: headers() });
+    const res = await store.authFetch('/api/bing/wallpapers?n=8');
     if (res.ok) {
       const data = await res.json();
       bingImages.value = data.images;
@@ -320,9 +312,9 @@ async function downloadBing(img: BingImage) {
   bingDownloading.value = img.id;
 
   try {
-    const res = await fetch(`${backend.value}/api/bing/download`, {
+    const res = await store.authFetch('/api/bing/download', {
       method: 'POST',
-      headers: { ...headers(), 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fullUrl: img.fullUrl }),
     });
     if (res.ok) {
