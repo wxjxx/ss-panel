@@ -5,6 +5,7 @@ import type { DataSource } from './datasource/interface';
 import { LocalDataSource } from './datasource/local';
 import { RemoteDataSource } from './datasource/remote';
 import { createAuthRequester } from './authRequest';
+import { clearBookmarkItems } from '@/utils/clearBookmarks';
 import { planChromeBookmarkImport, type ChromeBookmarkNode } from '@/utils/chromeBookmarks';
 
 const SETTINGS_KEY = 'ss-panel-settings';
@@ -213,6 +214,14 @@ export const useStore = defineStore('main', () => {
     await loadData();
   }
 
+  async function clearBookmarks(): Promise<number> {
+    const count = await clearBookmarkItems(items.value, (id) => ds.deleteItem(id));
+    if (count > 0) {
+      items.value = [];
+    }
+    return count;
+  }
+
   function categoryKey(name: string) {
     return name.trim().toLowerCase();
   }
@@ -333,7 +342,7 @@ export const useStore = defineStore('main', () => {
     filteredItems, itemsByCategory,
     loadData, addItem, editItem, removeItem, reorder,
     addCategory, editCategory, removeCategory, reorderCategories,
-    updateSettings, exportData, importData, importChromeBookmarks,
+    updateSettings, exportData, importData, importChromeBookmarks, clearBookmarks,
     auth, isLoggedIn, isAdmin,
     login, logout, fetchMe, fetchCaptcha, changePassword, authFetch,
   };

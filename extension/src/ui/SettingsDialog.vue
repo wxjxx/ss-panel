@@ -142,9 +142,15 @@
               <button class="btn-primary" :disabled="chromeImporting" @click="doChromeImport">
                 {{ chromeImporting ? '导入中...' : '导入 Chrome 书签' }}
               </button>
+              <button class="btn-danger" :disabled="clearingBookmarks" @click="doClearBookmarks">
+                {{ clearingBookmarks ? '清空中...' : '清空书签' }}
+              </button>
             </div>
             <p v-if="chromeImportMsg" class="setting-hint" :class="chromeImportMsgType === 'ok' ? 'msg-ok' : 'msg-err'">
               {{ chromeImportMsg }}
+            </p>
+            <p v-if="clearBookmarksMsg" class="setting-hint" :class="clearBookmarksMsgType === 'ok' ? 'msg-ok' : 'msg-err'">
+              {{ clearBookmarksMsg }}
             </p>
           </section>
 
@@ -325,6 +331,9 @@ function onDragEnd() {
 const chromeImporting = ref(false);
 const chromeImportMsg = ref('');
 const chromeImportMsgType = ref<'ok' | 'err'>('ok');
+const clearingBookmarks = ref(false);
+const clearBookmarksMsg = ref('');
+const clearBookmarksMsgType = ref<'ok' | 'err'>('ok');
 
 async function doExport() {
   const blob = await store.exportData();
@@ -363,6 +372,22 @@ async function doChromeImport() {
     chromeImportMsg.value = e.message || '导入 Chrome 书签失败';
   } finally {
     chromeImporting.value = false;
+  }
+}
+
+async function doClearBookmarks() {
+  if (!confirm('确定清空所有书签？分类、图标、背景和设置会保留，此操作不可恢复。')) return;
+  clearingBookmarks.value = true;
+  clearBookmarksMsg.value = '';
+  try {
+    const count = await store.clearBookmarks();
+    clearBookmarksMsgType.value = 'ok';
+    clearBookmarksMsg.value = `已清空 ${count} 个书签，分类已保留`;
+  } catch (e: any) {
+    clearBookmarksMsgType.value = 'err';
+    clearBookmarksMsg.value = e.message || '清空书签失败';
+  } finally {
+    clearingBookmarks.value = false;
   }
 }
 
@@ -506,6 +531,27 @@ onMounted(() => {
 
 .btn-primary:active {
   transform: translateY(0) scale(0.97);
+}
+
+.btn-danger {
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--danger);
+  color: var(--text-inverse);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-danger:hover {
+  filter: brightness(0.95);
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
