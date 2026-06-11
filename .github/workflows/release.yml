@@ -1,0 +1,247 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  backend:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare image metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REGISTRY="ghcr.io"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          OWNER="$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          IMAGE="$(printf '%s' "${REPO_NAME}-server" | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${OWNER}/${IMAGE}"
+          FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}"
+
+          TAG_SHA="sha-${GITHUB_SHA}"
+          TAG_RELEASE=""
+          TAG_LATEST=""
+          BUILD_VERSION=""
+
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG_RELEASE="${GITHUB_REF_NAME}"
+            BUILD_VERSION="${GITHUB_REF_NAME}"
+            TAG_LATEST="latest"
+          fi
+
+          {
+            echo "REGISTRY=${REGISTRY}"
+            echo "IMAGE_NAME=${IMAGE_NAME}"
+            echo "FULL_IMAGE=${FULL_IMAGE}"
+            echo "TAG_SHA=${TAG_SHA}"
+            echo "TAG_RELEASE=${TAG_RELEASE}"
+            echo "TAG_LATEST=${TAG_LATEST}"
+            echo "BUILD_VERSION=${BUILD_VERSION}"
+          } >> "$GITHUB_ENV"
+
+      - name: Login to GitHub Container Registry
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "${REGISTRY_TOKEN}" | docker login "${REGISTRY}" --username "${{ github.actor }}" --password-stdin
+
+      - name: Build image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t "${FULL_IMAGE}:${TAG_SHA}" server
+
+      - name: Tag image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -n "${TAG_RELEASE}" ]; then
+            docker tag "${FULL_IMAGE}:${TAG_SHA}" "${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+
+          if [ -n "${TAG_LATEST}" ]; then
+            docker tag "${FULL_IMAGE}:${TAG_SHA}" "${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
+      - name: Push image
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          docker push "${FULL_IMAGE}:${TAG_SHA}"
+
+          if [ -n "${TAG_RELEASE}" ]; then
+            docker push "${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+
+          if [ -n "${TAG_LATEST}" ]; then
+            docker push "${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
+      - name: Show published tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Published image: ${FULL_IMAGE}"
+          echo "Always pushed: ${FULL_IMAGE}:${TAG_SHA}"
+          if [ -n "${TAG_RELEASE}" ]; then
+            echo "Release tag: ${FULL_IMAGE}:${TAG_RELEASE}"
+          fi
+          if [ -n "${TAG_LATEST}" ]; then
+            echo "Latest tag: ${FULL_IMAGE}:${TAG_LATEST}"
+          fi
+
+  frontend:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Package extension
+        run: |
+          cd dist
+          zip -r ../ss-panel-extension.zip .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ss-panel-extension
+          path: extension/ss-panel-extension.zip
+          if-no-files-found: error
+
+  release:
+    needs: [backend, frontend]
+    runs-on: ubuntu-22.04
+    if: github.ref_type == 'tag'
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ss-panel-extension
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          REGISTRY="ghcr.io"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          OWNER="$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${OWNER}/${REPO_NAME}-server"
+          FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}"
+          TAG="${GITHUB_REF_NAME}"
+
+          BODY=$(cat << EOF
+          ## Docker 部署
+
+          \`\`\`
+          docker pull ${FULL_IMAGE}:${TAG}
+          docker pull ${FULL_IMAGE}:latest
+          \`\`\`
+
+          启动容器:
+
+          \`\`\`
+          docker run -d -p 3000:3000 \\
+            -e DATABASE_URL=postgres://user:pass@host:5432/db \\
+            -e JWT_SECRET=<your-secret> \\
+            ${FULL_IMAGE}:latest
+          \`\`\`
+
+          ## 浏览器扩展
+
+          下载 \`ss-panel-extension.zip\`，解压后在 Chrome 扩展管理页面加载。
+          EOF
+          )
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --title "${TAG}" --notes "${BODY}"
+            gh release upload "${TAG}" ss-panel-extension.zip --clobber
+          else
+            gh release create "${TAG}" ss-panel-extension.zip --title "${TAG}" --notes "${BODY}"
+          fi
+
+  deploy:
+    needs: [release]
+    runs-on: ubuntu-22.04
+    if: github.ref_type == 'tag'
+    steps:
+      - name: Deploy to server
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          REGISTRY_TOKEN: ${{ secrets.GHCR_TOKEN || github.token }}
+          REGISTRY_USER: ${{ secrets.GHCR_USER || github.actor }}
+          PUSH_URL: ${{ secrets.PUSH_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DEPLOY_HOST:-}" ] || [ -z "${DEPLOY_USER:-}" ] || [ -z "${DEPLOY_KEY:-}" ]; then
+            echo "Deploy secrets not configured. Skipping deploy."
+            exit 0
+          fi
+
+          REGISTRY="ghcr.io"
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          OWNER="$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          IMAGE_NAME="${OWNER}/${REPO_NAME}-server"
+          FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}"
+          TAG="${GITHUB_REF_NAME}"
+
+          mkdir -p ~/.ssh
+          echo "${DEPLOY_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            -o ConnectTimeout=10 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s << REMOTE
+          set -euo pipefail
+          cd "${DEPLOY_PATH:-/opt/ss-panel}"
+          echo "${REGISTRY_TOKEN}" | docker login "${REGISTRY}" --username "${REGISTRY_USER}" --password-stdin
+          docker pull "${FULL_IMAGE}:latest"
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          REMOTE
+
+          if [ -n "${PUSH_URL:-}" ]; then
+            curl -s -X POST \
+              -H "Content-Type: application/json" \
+              -d "{\"title\":\"SS Panel 部署成功\",\"content\":\"版本 ${TAG} 已部署到服务器\",\"type\":\"text\"}" \
+              "${PUSH_URL}" || true
+          fi
