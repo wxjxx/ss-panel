@@ -11,7 +11,7 @@ SS Panel 是一个自托管、离线优先的 Chrome 新标签页导航面板。
 - 书签管理：新增、编辑、删除、拖拽排序、分类排序、分类布局配置。
 - 数据工具：JSON 导入导出、Sun-Panel JSON 导入、Chrome 书签导入、一键清空书签。
 - 图标与背景：自动抓取 favicon、图标库、本地上传、Bing 壁纸和自定义背景。
-- 发布流程：GitHub Actions 可构建后端镜像、打包扩展、创建 GitHub Release，并可选 SSH 部署。
+- 发布流程：GitHub Actions 可构建并推送后端镜像、打包扩展并上传 artifact。
 
 ## 项目结构
 
@@ -31,7 +31,7 @@ ss-panel/
 │   └── src/                   # API、认证、导入导出、上传、背景等模块
 ├── docs/                      # 设计文档和隐私政策
 ├── docker-compose.yml         # 后端容器部署示例
-└── .github/workflows/         # GitHub Actions 发布流程
+└── .github/workflows/         # GitHub Actions 构建流程
 ```
 
 ## 环境要求
@@ -120,34 +120,23 @@ docker compose up -d
 3. 将数据源切换为远程服务器。
 4. 使用账号密码登录。登录成功后，扩展会自动保存 access token、refresh token，并在过期前自动刷新。
 
-## GitHub 发布流程
+## GitHub 构建流程
 
-仓库包含 [.github/workflows/release.yml](.github/workflows/release.yml)。推送 `v*` 标签时会自动：
+仓库包含 [.github/workflows/release.yml](.github/workflows/release.yml)。推送 `v*` 标签或手动运行 workflow 时会自动：
 
 1. 构建 `server/` Docker 镜像。
 2. 推送镜像到 `ghcr.io/<owner>/<repo>-server`。
 3. 构建并打包 Chrome 扩展为 `ss-panel-extension.zip`。
-4. 创建或更新 GitHub Release，并上传扩展包。
-5. 如果配置了部署 secrets，则通过 SSH 拉取最新镜像并重启服务。
+4. 将扩展包上传为 GitHub Actions artifact。
 
-常用发布命令：
+该 workflow 不执行服务器部署。部署时可在服务器侧自行拉取 GHCR 镜像并使用 Docker Compose 启动。
+
+常用触发命令：
 
 ```bash
 git tag v0.1.2
 git push origin v0.1.2
 ```
-
-可选部署 secrets：
-
-| Secret | 说明 |
-| --- | --- |
-| `DEPLOY_HOST` | SSH 主机 |
-| `DEPLOY_USER` | SSH 用户 |
-| `DEPLOY_KEY` | SSH 私钥 |
-| `DEPLOY_PATH` | 服务器上的 compose 目录，默认 `/opt/ss-panel` |
-| `GHCR_USER` | GHCR 登录用户，默认 GitHub actor |
-| `GHCR_TOKEN` | GHCR 登录 token，默认使用 `GITHUB_TOKEN` |
-| `PUSH_URL` | 部署成功后的可选通知 webhook |
 
 ## 开发与调试
 
@@ -244,7 +233,7 @@ curl http://localhost:3000/api/auth/me \
 - 生产环境必须设置强随机 `JWT_SECRET`。
 - 首次部署后立即修改默认管理员密码。
 - 建议通过 HTTPS 暴露后端。
-- 如果公开发布镜像，请确认 `DATABASE_URL`、`JWT_SECRET`、SSH 私钥和通知 webhook 都只放在 GitHub Secrets 或服务器环境变量中。
+- 如果公开发布镜像，请确认 `DATABASE_URL`、`JWT_SECRET` 等敏感配置只放在服务器环境变量中。
 
 ## 许可证
 
