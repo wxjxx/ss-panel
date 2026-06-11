@@ -236,6 +236,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           REGISTRY_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           PUSH_URL: ${{ secrets.PUSH_URL }}
         run: |

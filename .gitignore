@@ -5,4 +5,5 @@ target/
 *.log
 uploads/
 .claude/
+.superpowers/
 *.zip
